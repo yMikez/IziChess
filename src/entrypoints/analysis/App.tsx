@@ -4,15 +4,22 @@ import { HomePage } from '../../features/home/HomePage';
 import { ChessComImport } from '../../features/import/ChessComImport';
 import { ReviewPage } from '../../features/review/ReviewPage';
 import { TrainingPage } from '../../features/training/TrainingPage';
+import { BatchPage } from '../../features/batch/BatchPage';
+import { ProfilePage } from '../../features/profile/ProfilePage';
+import { PuzzlesPage } from '../../features/puzzles/PuzzlesPage';
 import { parsePgn } from '../../lib/chess/game';
 import { SAMPLE_GAMES } from '../../lib/chess/sample-games';
 import type { GameKind } from '../../lib/chesscom/api';
 import { savedUsername } from '../../lib/chesscom/settings';
+import { isPuzzleTheme, type PuzzleTheme } from '../../lib/training/themes';
 
 type Route =
   | { name: 'home' | 'review' | 'lab' }
   | { name: 'chesscom'; kind: GameKind; id: string }
-  | { name: 'training'; gameKey?: string };
+  | { name: 'training'; gameKey?: string }
+  | { name: 'batch' }
+  | { name: 'profile' }
+  | { name: 'puzzles'; theme?: PuzzleTheme };
 
 /** PGN da partida aberta, para a revisão sobreviver a um recarregamento da aba. */
 const CURRENT_PGN_KEY = 'izichess:current-pgn';
@@ -27,6 +34,11 @@ function currentRoute(): Route {
   // #/treino (todos os exercícios) ou #/treino/<gameKey> (os de uma partida).
   const training = /^treino(?:\/([0-9a-f]{64}))?$/.exec(hash);
   if (training) return { name: 'training', gameKey: training[1] };
+  if (hash === 'lote') return { name: 'batch' };
+  if (hash === 'perfil') return { name: 'profile' };
+  // #/temas (lista) ou #/temas/<tema> (problemas de um tema).
+  const puzzles = /^temas(?:\/([a-z-]+))?$/.exec(hash);
+  if (puzzles) return { name: 'puzzles', theme: isPuzzleTheme(puzzles[1]) ? puzzles[1] : undefined };
   if (hash.startsWith('review')) return { name: 'review' };
   return { name: 'home' };
 }
@@ -80,6 +92,15 @@ export function App() {
   if (route.name === 'lab') return <EngineLab />;
   if (route.name === 'chesscom') {
     return <ChessComImport key={route.id} kind={route.kind} id={route.id} onOpenPgn={openPgn} onBack={goHome} />;
+  }
+  if (route.name === 'batch') {
+    return <BatchPage onOpenPgn={(text) => void openPgn(text)} onBack={goHome} />;
+  }
+  if (route.name === 'puzzles') {
+    return <PuzzlesPage key={route.theme ?? 'all'} theme={route.theme} onBack={() => (location.hash = route.theme ? '#/temas' : '#/')} />;
+  }
+  if (route.name === 'profile') {
+    return <ProfilePage onOpenPgn={(text) => void openPgn(text)} onBack={goHome} />;
   }
   if (route.name === 'training') {
     return <TrainingPage key={route.gameKey ?? 'all'} gameKey={route.gameKey} onBack={() => (location.hash = route.gameKey ? '#/review' : '#/')} />;

@@ -7,7 +7,12 @@ import { openDatabase } from '../storage/db';
 import { ExerciseStore } from '../storage/exercises';
 import {
   afterAttempt,
+  dailyQueue,
+  dueAtOf,
   exercisesFromReview,
+  isMastered,
+  nextReviewAt,
+  revealProgress,
   hintFor,
   judgeByEval,
   judgeMove,
@@ -15,6 +20,7 @@ import {
   solutionSan,
   trainingQueue,
   type Exercise,
+  type ExerciseProgress,
 } from './exercises';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -107,6 +113,58 @@ describe('progresso', () => {
     ];
     expect(trainingQueue(items).map((item) => item.id)).toEqual(['d', 'c', 'b']);
     expect(trainingQueue(items, { includeSolved: true }).map((item) => item.id)).toEqual(['d', 'c', 'b', 'a']);
+  });
+});
+
+describe('repetição espaçada', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('acerto limpo sobe de caixa: volta em 1, 3, 7 e 30 dias', () => {
+    let progress = exercise().progress;
+    const dues: number[] = [];
+    let now = 0;
+    for (let round = 0; round < 5; round++) {
+      progress = afterAttempt({ ...progress, misses: 0, hints: 0 }, true, now);
+      dues.push((progress.dueAt! - now) / DAY);
+      now = progress.dueAt!;
+    }
+    expect(dues).toEqual([1, 3, 7, 30, 30]);
+    expect(isMastered(progress)).toBe(true);
+  });
+
+  it('acerto com dica ou depois de errar volta amanhã, na primeira caixa', () => {
+    const boxed = { ...exercise().progress, status: 'solved' as const, box: 3, solvedCount: 3 };
+    expect(afterAttempt({ ...boxed, hints: 1 }, true, 0)).toMatchObject({ box: 1, dueAt: DAY });
+    expect(afterAttempt({ ...boxed, misses: 2 }, true, 0)).toMatchObject({ box: 1, dueAt: DAY });
+  });
+
+  it('solução revelada (pedida ou depois de 3 erros) recomeça do zero, amanhã', () => {
+    const boxed = { ...exercise().progress, status: 'solved' as const, box: 2 };
+    expect(revealProgress(boxed, 10)).toMatchObject({ status: 'revealed', box: 0, dueAt: 10 + DAY });
+    let progress: ExerciseProgress = boxed;
+    for (const time of [1, 2, 3]) progress = afterAttempt(progress, false, time);
+    expect(progress).toMatchObject({ status: 'revealed', box: 0, dueAt: 3 + DAY });
+  });
+
+  it('exercícios antigos, sem agenda, voltam um dia depois da última tentativa', () => {
+    expect(dueAtOf({ status: 'solved', misses: 0, hints: 0, solvedCount: 1, updatedAt: 5 })).toBe(5 + DAY);
+    expect(dueAtOf(exercise().progress)).toBe(0);
+  });
+
+  it('treino do dia: revisões vencidas primeiro, depois os novos (com limite)', () => {
+    const now = 10 * DAY;
+    const review = (id: string, dueAt: number) =>
+      exercise({ id, progress: { status: 'solved', misses: 0, hints: 0, solvedCount: 1, box: 1, dueAt } });
+    const items = [
+      review('futuro', now + DAY),
+      review('atrasado', now - 3 * DAY),
+      review('hoje', now - 1),
+      exercise({ id: 'novo-antigo', createdAt: 1 }),
+      exercise({ id: 'novo-recente', createdAt: 2 }),
+      exercise({ id: 'novo-velho', createdAt: 0 }),
+    ];
+    expect(dailyQueue(items, now, 2).map((item) => item.id)).toEqual(['atrasado', 'hoje', 'novo-recente', 'novo-antigo']);
+    expect(nextReviewAt(items, now)).toBe(now + DAY);
   });
 });
 

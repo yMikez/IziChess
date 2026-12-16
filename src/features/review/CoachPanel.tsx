@@ -6,7 +6,9 @@ import { explainPly } from '../../lib/coach/from-review';
 import { forColor } from '../../lib/analysis/review';
 import { moveLabel, type KeyMoment } from '../../lib/coach/moments';
 import type { PocotoMood } from '../../lib/mascot/pocoto';
-import { Pocoto } from '../mascot/Pocoto';
+import { COACH_ORDER, COACHES, type Coach } from '../../lib/coach/coaches';
+import { useCoach } from '../coach/useCoach';
+import { CoachAvatar } from '../mascot/CoachAvatar';
 import { CLASSIFICATIONS } from './classification';
 
 interface CoachPanelProps {
@@ -28,7 +30,8 @@ export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLi
   const position = review.positions[ply]!;
   const evaluation = review.evals[ply];
   // A análise tática leva alguns milissegundos: só refaz quando o lance ou a análise mudam.
-  const explanation = useMemo(() => explainPly(review, ply), [review, ply]);
+  const [coach, chooseCoach] = useCoach();
+  const explanation = useMemo(() => explainPly(review, ply, coach), [review, ply, coach]);
 
   let title: string;
   let paragraphs: string[];
@@ -39,8 +42,8 @@ export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLi
   const momentIndex = moments.findIndex((moment) => moment.ply === ply);
 
   if (ply === 0) {
-    title = 'Resumo do Pocotó';
-    paragraphs = summary.length ? summary : ['O Pocotó monta o resumo quando a análise terminar.'];
+    title = `Resumo ${ofCoach(coach)}`;
+    paragraphs = summary.length ? summary : [`${theCoach(coach)} monta o resumo quando a análise terminar.`];
     mood = summary.length ? 'happy' : 'analyzing';
   } else if (!move || !before || !explanation) {
     title = `${moveNumberLabel(review.positions[ply - 1]!.fen)} ${toPtSan(position.lastMove!.san)}`;
@@ -56,7 +59,7 @@ export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLi
   return (
     <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4" aria-live="polite">
       <div className="flex items-start gap-3">
-        <Pocoto key={`${ply}-${mood}`} mood={mood} size={56} className="-mt-1 -ml-1" />
+        <CoachAvatar key={`${coach.id}-${ply}-${mood}`} coach={coach.id} mood={mood} size={56} className="-mt-1 -ml-1" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-stone-50">{title}</h3>
@@ -99,11 +102,23 @@ export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLi
             </div>
           )}
 
-          {move && (
-            <p className="mt-2 text-[11px] text-stone-500">
-              {move.deep ? 'Confirmado na análise profunda.' : 'Análise rápida (pode mudar no refino).'}
-            </p>
-          )}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500">
+            {move && <span>{move.deep ? 'Confirmado na análise profunda.' : 'Análise rápida (pode mudar no refino).'}</span>}
+            <label className="ml-auto flex items-center gap-1.5">
+              Coach
+              <select
+                value={coach.id}
+                onChange={(event) => chooseCoach(event.target.value as Coach['id'])}
+                className="rounded-md border border-stone-700 bg-stone-800 px-1.5 py-0.5 text-[11px] text-stone-200"
+              >
+                {COACH_ORDER.map((id) => (
+                  <option key={id} value={id}>
+                    {COACHES[id].name} · {COACHES[id].level}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {ply === 0 && (
             <p className="mt-3 text-[11px] text-stone-500">
               Setas: navegar · M: próximo momento-chave · F: virar o tabuleiro
@@ -178,4 +193,14 @@ function MomentList({ moments, review, onSelect }: { moments: KeyMoment[]; revie
       </ol>
     </div>
   );
+}
+
+/** "da Vovó Torre", "do Pocotó". */
+function ofCoach(coach: Coach): string {
+  return `${coach.id === 'vovo-torre' ? 'da' : 'do'} ${coach.name}`;
+}
+
+/** "A Vovó Torre", "O Pocotó". */
+function theCoach(coach: Coach): string {
+  return `${coach.id === 'vovo-torre' ? 'A' : 'O'} ${coach.name}`;
 }

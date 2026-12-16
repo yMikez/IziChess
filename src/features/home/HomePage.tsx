@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { SAMPLE_GAMES } from '../../lib/chess/sample-games';
+import { saveBatch } from '../../lib/batch/queue';
 import { ChessComGames } from './ChessComGames';
 import { RecentAnalyses } from './RecentAnalyses';
 import { TrainingCard } from './TrainingCard';
+import { CoachPicker } from '../coach/CoachPicker';
 import { Pocoto } from '../mascot/Pocoto';
 
 interface HomePageProps {
@@ -20,16 +22,28 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
     <div className="mx-auto max-w-3xl px-6 py-12">
       <header className="mb-10 flex items-center gap-4">
         <Pocoto mood="happy" size={72} />
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-4xl font-bold tracking-tight text-stone-50">IziChess</h1>
           <p className="text-stone-400">Revise suas partidas com o Stockfish e aprenda com cada lance.</p>
         </div>
+        <a
+          href="#/perfil"
+          className="shrink-0 rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:border-stone-500"
+        >
+          Seu perfil
+        </a>
       </header>
 
       <TrainingCard />
       <RecentAnalyses onOpen={(saved) => setImportError(onOpenPgn(saved))} />
 
-      <ChessComGames onOpen={(game) => setImportError(onOpenPgn(game.pgn))} />
+      <ChessComGames
+        onOpen={(game) => setImportError(onOpenPgn(game.pgn))}
+        onAnalyzeBatch={(items) => {
+          saveBatch(items);
+          location.hash = '#/lote';
+        }}
+      />
       {importError && <p className="mt-2 text-sm text-rose-300">{importError}</p>}
 
       <section className="mt-6 rounded-2xl border border-stone-800 bg-stone-900 p-6">
@@ -70,6 +84,10 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
           </div>
         </div>
       </section>
+
+      <div className="mt-6">
+        <CoachPicker />
+      </div>
 
       <footer className="mt-8 text-center text-xs text-stone-500">
         <a href="#/lab" className="hover:text-stone-300">

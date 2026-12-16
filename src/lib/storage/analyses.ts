@@ -1,5 +1,5 @@
-import type { AnalysisSettings } from '../analysis/analyzer';
-import type { PositionEval } from '../analysis/types';
+import { DEFAULT_ANALYSIS_SETTINGS, type AnalysisSettings } from '../analysis/analyzer';
+import type { GameReview, PositionEval } from '../analysis/types';
 import type { ParsedGame } from '../chess/game';
 import { done, openDatabase, request, STORES } from './db';
 
@@ -48,6 +48,31 @@ export async function gameKey(game: ParsedGame): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/** O registro que vai para o banco depois de analisar uma partida. */
+export function analysisRecord(key: string, pgn: string, review: GameReview, now = Date.now()): SavedAnalysis {
+  const { headers } = review;
+  return {
+    key,
+    format: ANALYSIS_FORMAT,
+    pgn,
+    summary: {
+      white: headers.White ?? 'Brancas',
+      black: headers.Black ?? 'Pretas',
+      whiteElo: headers.WhiteElo,
+      blackElo: headers.BlackElo,
+      result: headers.Result,
+      date: headers.Date,
+      opening: review.opening?.name,
+      link: headers.Link,
+      plies: review.positions.length - 1,
+      accuracy: review.accuracy,
+    },
+    evals: review.evals as PositionEval[],
+    settings: DEFAULT_ANALYSIS_SETTINGS,
+    analyzedAt: now,
+  };
+}
+
 export class AnalysisStore {
   constructor(private readonly db: Promise<IDBDatabase>) {}
 
@@ -72,6 +97,15 @@ export class AnalysisStore {
     const tx = db.transaction(STORES.analyses, 'readwrite');
     tx.objectStore(STORES.analyses).delete(key);
     await done(tx);
+  }
+
+  /** Todas as análises no formato atual, sem ordem definida. */
+  async all(): Promise<SavedAnalysis[]> {
+    const db = await this.db;
+    const records = await request<SavedAnalysis[]>(
+      db.transaction(STORES.analyses).objectStore(STORES.analyses).getAll(),
+    );
+    return records.filter((record) => record.format === ANALYSIS_FORMAT);
   }
 
   /** As análises mais recentes primeiro. */

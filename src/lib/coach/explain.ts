@@ -5,6 +5,7 @@ import { toPtSan } from '../chess/notation';
 import { analyzeLine, captures, type FoundMotif, type LineAnalysis, type MateShape } from '../tactics/line';
 import type { Motif, PieceRef } from '../tactics/motifs';
 import { opposite, Position } from '../tactics/position';
+import { COACHES, fill, GLOSSARY, HABITS, type Coach, type MistakeKind } from './coaches';
 import { describeTrade, isFeminine, joinList, mateIn, pick, pieceAt, pieceName, possessive, withArticle } from './words';
 
 export type Mood = 'celebrate' | 'happy' | 'neutral' | 'thinking' | 'worried' | 'shocked';
@@ -22,6 +23,8 @@ export interface Explanation {
   mood: Mood;
   /** Motivos que sustentam o texto, para testes e depuração. */
   motifs: Motif['type'][];
+  /** Nos lances ruins: que tipo de erro foi (para o perfil e os hábitos). */
+  mistake?: MistakeKind;
 }
 
 /** Tudo o que a explicação de um lance precisa saber. */
@@ -42,6 +45,9 @@ export interface MoveInput {
   bestMate?: number;
   /** Lance anterior do adversário. */
   previous?: { uci: string; captured?: PieceSymbol };
+  /** Avaliação (texto do ponto de vista das brancas) antes do lance, com o melhor lance, e depois dele. */
+  evalBefore?: string;
+  evalAfter?: string;
   /** Quanto o lance anterior do adversário perdeu (p.p.): ele tinha acabado de errar? */
   opponentLoss?: number;
   openingName?: string;
@@ -166,12 +172,15 @@ function mateShapeText(shape: MateShape): string {
  * adversário (`reply`); o material, da linha inteira a partir do lance jogado
  * (`played`), para que uma captura feita pelo próprio lance entre na conta.
  */
+type HabitKey = MistakeKind;
+
 function whatGoesWrong(
   input: MoveInput,
   reply: LineAnalysis,
   played: LineAnalysis,
   seed: number,
-): { text: string[]; motifs: Motif['type'][] } {
+  coach: Coach,
+): { text: string[]; motifs: Motif['type'][]; habit: HabitKey } {
   const text: string[] = [];
   const motifs: Motif['type'][] = [];
   const first = reply.steps[0] ? toPtSan(reply.steps[0].san) : undefined;
@@ -179,9 +188,9 @@ function whatGoesWrong(
   const mate = reply.mate?.moves ?? input.replyMate;
   if (mate !== undefined) {
     text.push(
-      `${pick(['Cuidado:', 'Ih!', 'Xi...'], seed)} agora o adversário tem ${mateIn(mate)}${first ? `, começando com ${first}` : ''}.${reply.mate ? mateShapeText(reply.mate.shape) : ''}`,
+      `${pick(coach.alarm, seed)} agora o adversário tem ${mateIn(mate)}${first ? `, começando com ${first}` : ''}.${reply.mate ? mateShapeText(reply.mate.shape) : ''}`,
     );
-    return { text, motifs };
+    return { text, motifs, habit: reply.mate?.shape === 'back-rank' ? 'back-rank' : 'mate' };
   }
 
   const found = mainMotif(reply, 2);
@@ -196,28 +205,32 @@ function whatGoesWrong(
       text.push(motifSentence(found, reply, true));
       if (loses) text.push(`No fim, você perde ${describeTrade(lost, won)}.`);
     }
-    return { text, motifs };
+    return { text, motifs, habit: found.motif.type };
   }
 
   if (loses && first) {
     text.push(`Depois de ${first}, você perde ${describeTrade(lost, won)}.`);
-    return { text, motifs };
+    return { text, motifs, habit: 'mate-threat' };
   }
 
   const checks = checksBy(reply);
   if (checks >= 3 && first) {
     text.push(`Seu rei fica exposto: começando com ${first}, vêm ${checks} xeques nos próximos lances.`);
-    return { text, motifs };
+    return { text, motifs, habit: 'mate' };
   }
 
   if (givesUpBishopPair(input, played)) {
-    text.push(
-      `Você trocou o bispo pelo cavalo e entregou o par de bispos: sem tática, mas a posição fica um pouco pior (${pct(input.move.loss)} a menos de chance de vitória).`,
-    );
-    return { text, motifs };
+    // Quem mostra os números já abriu com a perda; não repete.
+    const cost = coach.numbers ? '' : ` (${pct(input.move.loss)} a menos de chance de vitória)`;
+    text.push(`Você trocou o bispo pelo cavalo e entregou o par de bispos: sem tática, mas a posição fica um pouco pior${cost}.`);
+    return { text, motifs, habit: 'positional' };
   }
 
   const answer = first ? ` A resposta forte é ${first}.` : '';
+  if (coach.numbers) {
+    text.push(`Sem tática imediata: a posição piora.${answer}`);
+    return { text, motifs, habit: 'positional' };
+  }
   text.push(
     pick(
       [
@@ -227,7 +240,7 @@ function whatGoesWrong(
       seed,
     ),
   );
-  return { text, motifs };
+  return { text, motifs, habit: 'positional' };
 }
 
 /** Quantos xeques quem começa a linha dá nos primeiros lances: uma caçada ao rei? */
@@ -350,8 +363,16 @@ function whatItDoes(played: LineAnalysis): { text?: string; motifs: Motif['type'
   return { text: `${motifSentence(found, played, false)}${gain}`, motifs: [found.motif.type] };
 }
 
-/** Explica um lance da partida para quem o jogou. */
-export function explainMove(input: MoveInput): Explanation {
+/** "+0.45" → "+0,45"; "-1.20" → "−1,20"; "M3" → "mate em 3 para as brancas". */
+function evalText(text: string): string {
+  if (text === '#') return 'mate';
+  const mate = /^(-?)M(\d+)$/.exec(text);
+  if (mate) return `mate em ${mate[2]} para as ${mate[1] ? 'pretas' : 'brancas'}`;
+  return text.replace('.', ',').replace(/^-/, '−');
+}
+
+/** Explica um lance da partida para quem o jogou, no jeito do coach escolhido. */
+export function explainMove(input: MoveInput, coach: Coach = COACHES.pocoto): Explanation {
   const { move } = input;
   const seed = move.ply;
   const mood = MOODS[move.classification];
@@ -359,6 +380,11 @@ export function explainMove(input: MoveInput): Explanation {
   const lines: ShowLine[] = [];
   const motifs: Motif['type'][] = [];
   const paragraphs: string[] = [];
+  const length = coach.lineLength;
+  const glossary = (type: Motif['type'] | undefined) => {
+    const text = type && coach.glossary ? GLOSSARY[type] : undefined;
+    if (text && !paragraphs.includes(text)) paragraphs.push(text);
+  };
 
   const reply = input.reply?.length
     ? analyzeLine(input.fenAfter, input.reply, { previous: { uci: move.uci, captured: capturedBy(input) } })
@@ -367,36 +393,43 @@ export function explainMove(input: MoveInput): Explanation {
   const played = analyzeLine(input.fenBefore, [move.uci, ...(input.reply ?? [])], { previous: input.previous });
 
   if (BAD.includes(move.classification)) {
-    const opening = {
-      inaccuracy: pick(['Imprecisão.', 'Dava para fazer melhor.'], seed),
-      mistake: pick(['Erro.', 'Esse lance custa caro.'], seed),
-      blunder: pick(['Erro grave!', 'Opa, que deslize!'], seed),
-      miss: 'Chance perdida!',
-    }[move.classification as 'inaccuracy' | 'mistake' | 'blunder' | 'miss'];
+    const opening = fill(pick(coach.openers[move.classification as 'inaccuracy' | 'mistake' | 'blunder' | 'miss'], seed), {
+      loss: pct(move.loss),
+    });
+    let habit: HabitKey = 'positional';
 
     if (move.classification === 'miss') {
       paragraphs.push(`${opening} O adversário tinha acabado de errar, mas ${moveSan} deixou passar.`);
+      habit = 'miss';
     } else if (reply) {
-      const wrong = whatGoesWrong(input, reply, played, seed);
+      const wrong = whatGoesWrong(input, reply, played, seed, coach);
       paragraphs.push(`${opening} ${wrong.text.join(' ')}`);
       motifs.push(...wrong.motifs);
-      lines.push({ label: 'O que acontece agora', fen: input.fenAfter, moves: reply.steps.slice(0, 6).map((s) => s.uci) });
+      habit = wrong.habit;
+      lines.push({ label: 'O que acontece agora', fen: input.fenAfter, moves: reply.steps.slice(0, length).map((s) => s.uci) });
     } else {
       paragraphs.push(`${opening} Você deixou escapar ${pct(move.loss)} de chance de vitória.`);
     }
+    glossary(motifs[0]);
 
     const better = whatWasBetter(input, best);
     if (better) {
       paragraphs.push(better.text);
       motifs.push(...better.motifs);
-      lines.push({ label: 'O que era melhor', fen: input.fenBefore, moves: best!.steps.slice(0, 6).map((s) => s.uci) });
+      lines.push({ label: 'O que era melhor', fen: input.fenBefore, moves: best!.steps.slice(0, length).map((s) => s.uci) });
+      // Na chance perdida, a tática que faltou ver é a do melhor lance.
+      if (move.classification === 'miss') glossary(better.motifs[0]);
     }
-    return { paragraphs, lines, mood, motifs };
+    if (coach.numbers && input.evalBefore && input.evalAfter) {
+      paragraphs.push(`Avaliação: ${evalText(input.evalBefore)} com o melhor lance, ${evalText(input.evalAfter)} depois de ${moveSan}.`);
+    }
+    if (coach.habits && HABITS[habit]) paragraphs.push(HABITS[habit]!);
+    return { paragraphs, lines, mood, motifs, mistake: habit };
   }
 
   if (move.san.endsWith('#')) {
     const shape = analyzeLine(input.fenBefore, [move.uci]).mate?.shape ?? null;
-    paragraphs.push(`${pick(['Xeque-mate!', 'É mate!', 'Mate! Fim de jogo.'], seed)}${mateShapeText(shape)}`);
+    paragraphs.push(`${pick(coach.checkmate, seed)}${mateShapeText(shape)}`);
     return { paragraphs, lines, mood: 'celebrate', motifs };
   }
 
@@ -410,14 +443,12 @@ export function explainMove(input: MoveInput): Explanation {
       const sacrifice = analyzeMoveMaterial(input.fenBefore, move.uci).sacrifice;
       const piece = sacrifice ? new Position(input.fenAfter).at(sacrifice.square) : undefined;
       const offered = piece ? withArticle(piece.type) : 'material';
-      paragraphs.push(`Que lance! ${moveSan} entrega ${offered} de propósito.`);
+      paragraphs.push(`${pick(coach.brilliant, seed)} ${moveSan} entrega ${offered} de propósito.`);
       paragraphs.push(does.text ?? 'A compensação é real: o motor confirma que é o melhor caminho.');
       break;
     }
     case 'great':
-      paragraphs.push(
-        `Lance único! ${moveSan} era o caminho, e a segunda melhor opção perdia ${pct(move.secondBestGap ?? 0)} de chance de vitória.`,
-      );
+      paragraphs.push(fill(pick(coach.great, seed), { move: moveSan, gap: pct(move.secondBestGap ?? 0) }));
       if (does.text) paragraphs.push(does.text);
       break;
     case 'book':
@@ -427,11 +458,7 @@ export function explainMove(input: MoveInput): Explanation {
       paragraphs.push('Era o único lance legal.');
       break;
     default: {
-      const praise = {
-        best: pick(['Melhor lance!', 'Na mosca!', 'Isso aí!'], seed),
-        excellent: pick(['Excelente.', 'Muito bom.'], seed),
-        good: pick(['Bom lance.', 'Lance sólido.'], seed),
-      }[move.classification as 'best' | 'excellent' | 'good'];
+      const praise = pick(coach.praise[move.classification as 'best' | 'excellent' | 'good'], seed);
       const punish = punishes && move.classification === 'best' ? ' Você puniu o erro do adversário.' : '';
       paragraphs.push(`${praise}${punish}`);
       if (does.text) paragraphs.push(does.text);
@@ -440,9 +467,13 @@ export function explainMove(input: MoveInput): Explanation {
       }
     }
   }
+  glossary(does.motifs[0]);
+  if (coach.numbers && input.evalAfter && move.classification !== 'book' && move.classification !== 'forced') {
+    paragraphs.push(`Avaliação: ${evalText(input.evalAfter)}.`);
+  }
 
   if (input.reply?.length) {
-    lines.push({ label: 'Continuação', fen: input.fenAfter, moves: input.reply.slice(0, 6) });
+    lines.push({ label: 'Continuação', fen: input.fenAfter, moves: input.reply.slice(0, length) });
   }
   return { paragraphs, lines, mood, motifs };
 }

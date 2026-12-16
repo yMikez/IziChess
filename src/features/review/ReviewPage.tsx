@@ -4,9 +4,7 @@ import type { ParsedGame } from '../../lib/chess/game';
 import { playLine, type LinePosition } from '../../lib/chess/notation';
 import type { ShowLine } from '../../lib/coach/explain';
 import { gamePhases, keyMoments, nextMoment, phaseAccuracy, summarizeGame } from '../../lib/coach/moments';
-import { userColors } from '../../lib/chesscom/settings';
-import { exerciseStore } from '../../lib/storage/exercises';
-import { exercisesFromReview } from '../../lib/training/exercises';
+import { syncExercises } from '../../lib/training/sync';
 import { BoardPanel } from './BoardPanel';
 import { CoachPanel } from './CoachPanel';
 import { EvalGraph } from './EvalGraph';
@@ -63,10 +61,8 @@ export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white
   useEffect(() => {
     if (phase !== 'done' || !key) return;
     let current = true;
-    const exercises = exercisesFromReview(review, key, userColors(review.headers));
-    exerciseStore()
-      .syncGame(key, exercises)
-      .then(() => current && setExerciseCount(exercises.length))
+    syncExercises(review, key)
+      .then((count) => current && setExerciseCount(count))
       .catch((error) => console.warn('[IziChess] não deu para guardar os exercícios', error));
     return () => {
       current = false;

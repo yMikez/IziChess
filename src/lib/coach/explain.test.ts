@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Classification } from '../analysis/types';
 import { parsePgn } from '../chess/game';
 import { OPERA_GAME_1858 } from '../chess/sample-games';
+import { COACHES, coachById, fill } from './coaches';
 import { explainMove, type MoveInput } from './explain';
 import { describePieces, describeTrade, pieceAt } from './words';
 
@@ -108,3 +109,51 @@ describe('explainMove', () => {
     expect(explanation.paragraphs).toEqual(['Que lance! Db8+ entrega a dama de propósito.', 'E força mate em 2 lances.']);
   });
 });
+
+describe('coaches', () => {
+  const forkBlunder = () =>
+    input({
+      fenBefore: 'r4k1r/pNqnppb1/6pn/2p3Np/7P/2P2Q2/PP3PP1/R1B1K2R b KQ - 2 15',
+      fenAfter: '1r3k1r/pNqnppb1/6pn/2p3Np/7P/2P2Q2/PP3PP1/R1B1K2R w KQ - 3 16',
+      uci: 'a8b8',
+      san: 'Rb8',
+      classification: 'blunder',
+      reply: ['g5e6', 'f8g8', 'e6c7'],
+      bestLine: ['f8g8'],
+      evalBefore: '+0.35',
+      evalAfter: '+6.10',
+    });
+
+  it('a Vovó Torre explica o garfo e ensina um hábito', () => {
+    const { paragraphs, motifs } = explainMove(forkBlunder(), COACHES['vovo-torre']);
+    expect(motifs).toContain('fork');
+    expect(paragraphs[0]).toMatch(/^(Ai, ai, ai|Opa!)/);
+    expect(paragraphs).toContain('Garfo é quando uma peça ataca duas ao mesmo tempo: só dá para salvar uma.');
+    expect(paragraphs.at(-1)).toMatch(/^Hábito: antes de jogar, veja de que casas/);
+    expect(paragraphs.some((paragraph) => paragraph.startsWith('Avaliação'))).toBe(false);
+  });
+
+  it('o Mestre Bispo dá os números e linhas mais longas', () => {
+    const { paragraphs } = explainMove(forkBlunder(), COACHES['mestre-bispo']);
+    expect(paragraphs[0]).toMatch(/^Erro grave \(−30%\)\. /);
+    expect(paragraphs).toContain('Avaliação: +0,35 com o melhor lance, +6,10 depois de Tb8.');
+    expect(paragraphs.some((paragraph) => paragraph.startsWith('Hábito'))).toBe(false);
+  });
+
+  it('o Mestre Bispo escreve o mate por extenso', () => {
+    const { paragraphs } = explainMove({ ...forkBlunder(), evalBefore: '+0.35', evalAfter: 'M3' }, COACHES['mestre-bispo']);
+    expect(paragraphs).toContain('Avaliação: +0,35 com o melhor lance, mate em 3 para as brancas depois de Tb8.');
+  });
+
+  it('o Pocotó segue igual: sem glossário, hábito nem números', () => {
+    const { paragraphs } = explainMove(forkBlunder());
+    expect(paragraphs).toHaveLength(2);
+  });
+
+  it('coach desconhecido cai no Pocotó', () => {
+    expect(coachById('nada').id).toBe('pocoto');
+    expect(coachById(null).id).toBe('pocoto');
+    expect(fill('Único lance: {move}. {x}', { move: 'Cf3' })).toBe('Único lance: Cf3. {x}');
+  });
+});
+

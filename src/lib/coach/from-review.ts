@@ -1,6 +1,7 @@
 import type { Square } from 'chess.js';
 import type { GameReview } from '../analysis/types';
 import { Position } from '../tactics/position';
+import type { Coach } from './coaches';
 import { explainMove, type Explanation, type MoveInput } from './explain';
 
 /** Junta, da revisão, o que a explicação do lance `ply` precisa. */
@@ -31,12 +32,14 @@ export function moveInput(review: GameReview, ply: number): MoveInput | undefine
     bestMate,
     previous: previousMove ? { uci: previousMove.uci, captured: previousCaptured } : undefined,
     opponentLoss: review.moves[ply - 2]?.loss,
+    evalBefore: review.evals[ply - 1]?.scoreText,
+    evalAfter: review.evals[ply]?.scoreText,
     openingName: review.opening?.name,
   };
 }
 
 /** Explicação do lance `ply` (undefined enquanto o lance não foi analisado). */
-export function explainPly(review: GameReview, ply: number): Explanation | undefined {
+export function explainPly(review: GameReview, ply: number, coach?: Coach): Explanation | undefined {
   const input = moveInput(review, ply);
-  return input ? explainMove(input) : undefined;
+  return input ? explainMove(input, coach) : undefined;
 }

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { analyzeGame, DEFAULT_ANALYSIS_SETTINGS } from '../../lib/analysis/analyzer';
+import { analyzeGame } from '../../lib/analysis/analyzer';
 import { EMPTY_BOOK, loadOpeningBook } from '../../lib/analysis/book';
 import { buildReview, computeStaticFacts } from '../../lib/analysis/review';
-import type { GameReview, PositionEval } from '../../lib/analysis/types';
+import type { GameReview } from '../../lib/analysis/types';
 import type { ParsedGame } from '../../lib/chess/game';
-import { UciEngine } from '../../lib/engine/engine';
-import { engineScriptPath } from '../../lib/engine/flavors';
-import { WorkerTransport } from '../../lib/engine/transport';
-import { ANALYSIS_FORMAT, analysisStore, gameKey, type SavedAnalysis } from '../../lib/storage/analyses';
+import type { UciEngine } from '../../lib/engine/engine';
+import { startFullEngine } from '../../lib/engine/start';
+import { analysisRecord, analysisStore, gameKey } from '../../lib/storage/analyses';
 
 export type AnalysisPhase = 'loading' | 'quick' | 'deep' | 'done' | 'error';
 
@@ -26,38 +25,9 @@ export interface AnalysisState {
 /** Hash do motor na análise de partidas (MB). */
 const HASH_MB = 256;
 
-function engineThreads(): number {
-  // Deixa um núcleo livre para a interface continuar fluida.
-  return Math.max(1, (navigator.hardwareConcurrency || 2) - 1);
-}
-
 function initialState(game: ParsedGame): AnalysisState {
   const review = buildReview(game, computeStaticFacts(game, EMPTY_BOOK), []);
   return { review, phase: 'loading', done: 0, total: 0 };
-}
-
-function toRecord(key: string, pgn: string, review: GameReview): SavedAnalysis {
-  const { headers } = review;
-  return {
-    key,
-    format: ANALYSIS_FORMAT,
-    pgn,
-    summary: {
-      white: headers.White ?? 'Brancas',
-      black: headers.Black ?? 'Pretas',
-      whiteElo: headers.WhiteElo,
-      blackElo: headers.BlackElo,
-      result: headers.Result,
-      date: headers.Date,
-      opening: review.opening?.name,
-      link: headers.Link,
-      plies: review.positions.length - 1,
-      accuracy: review.accuracy,
-    },
-    evals: review.evals as PositionEval[],
-    settings: DEFAULT_ANALYSIS_SETTINGS,
-    analyzedAt: Date.now(),
-  };
 }
 
 /**
@@ -92,10 +62,7 @@ export function useGameAnalysis(game: ParsedGame, pgn: string): AnalysisState & 
           return;
         }
 
-        engine = await UciEngine.start(new WorkerTransport(engineScriptPath('full')), {
-          Threads: engineThreads(),
-          Hash: HASH_MB,
-        });
+        engine = await startFullEngine(HASH_MB);
         if (controller.signal.aborted) return;
         const review = await analyzeGame({
           game,
@@ -105,7 +72,7 @@ export function useGameAnalysis(game: ParsedGame, pgn: string): AnalysisState & 
           onProgress: ({ phase, done, total, review: partial }) => setState({ review: partial, phase, done, total }),
         });
         setState((previous) => ({ ...previous, review, phase: 'done', gameKey: key }));
-        await store.put(toRecord(key, pgn, review)).catch((error) => {
+        await store.put(analysisRecord(key, pgn, review)).catch((error) => {
           console.warn('[IziChess] não deu para salvar a análise', error);
         });
       } catch (error) {

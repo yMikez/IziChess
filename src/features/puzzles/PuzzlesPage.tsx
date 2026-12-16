@@ -1,0 +1,229 @@
+import { useEffect, useMemo, useState } from 'react';
+import { savedUsername } from '../../lib/chesscom/settings';
+import { loadProfile } from '../../lib/profile/load';
+import {
+  loadPuzzleProgress,
+  loadPuzzles,
+  nextPuzzle,
+  recordResult,
+  savedWeakThemes,
+  savePuzzleProgress,
+  saveWeakThemes,
+  themeStats,
+  type Puzzle,
+  type PuzzleProgress,
+  type PuzzleSet,
+} from '../../lib/training/puzzles';
+import { PUZZLE_THEME_ORDER, PUZZLE_THEMES, weakThemes, type PuzzleTheme } from '../../lib/training/themes';
+import { useCoach } from '../coach/useCoach';
+import { CoachAvatar } from '../mascot/CoachAvatar';
+import { PuzzleView } from './PuzzleView';
+
+interface PuzzlesPageProps {
+  theme?: PuzzleTheme;
+  onBack: () => void;
+}
+
+interface PuzzlesReport {
+  theme?: PuzzleTheme;
+  puzzle?: { id: string; fen: string; moves: string[]; rating: number };
+  rating: number;
+  session: { solved: number; failed: number };
+  weak: PuzzleTheme[];
+}
+
+declare global {
+  interface Window {
+    __izichessPuzzles?: PuzzlesReport;
+  }
+}
+
+/** Problemas do Lichess por tema: a lista de temas ou uma sessão de um tema. */
+export function PuzzlesPage({ theme, onBack }: PuzzlesPageProps) {
+  const [set, setSet] = useState<PuzzleSet | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<PuzzleProgress>(loadPuzzleProgress);
+  const [weak, setWeak] = useState<PuzzleTheme[]>(savedWeakThemes);
+
+  useEffect(() => {
+    loadPuzzles().then(setSet, (reason: Error) => setError(reason.message));
+  }, []);
+
+  // Os pontos fracos vêm do perfil: recalcula quando há usuário salvo.
+  useEffect(() => {
+    const username = savedUsername();
+    if (!username) return;
+    let active = true;
+    loadProfile(username)
+      .then((profile) => {
+        if (!active || profile.games.length === 0) return;
+        const themes = weakThemes(profile.mistakes);
+        saveWeakThemes(themes);
+        setWeak(themes);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const update = (next: PuzzleProgress) => {
+    setProgress(next);
+    savePuzzleProgress(next);
+  };
+
+  return (
+    <div className={`mx-auto px-6 py-6 ${theme ? 'max-w-[1300px]' : 'max-w-4xl'}`}>
+      <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
+        >
+          ← Voltar
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-semibold text-stone-50">{theme ? PUZZLE_THEMES[theme].label : 'Problemas por tema'}</h1>
+          <p className="text-sm text-stone-400">
+            {theme ? PUZZLE_THEMES[theme].description : 'Problemas do banco do Lichess, no seu nível. Comece pelos seus pontos fracos.'}
+          </p>
+        </div>
+        <div className="text-right">
+          <div className="text-xs text-stone-400">Seu nível nos problemas</div>
+          <div className="text-xl font-semibold text-stone-50 tabular-nums">{progress.rating}</div>
+        </div>
+      </header>
+
+      {error && <p className="text-sm text-rose-300">Não deu para carregar os problemas: {error}</p>}
+      {!set && !error && <p className="text-sm text-stone-400">Carregando os problemas…</p>}
+      {set && !theme && <ThemeGrid set={set} progress={progress} weak={weak} />}
+      {set && theme && <Session key={theme} theme={theme} puzzles={set[theme]} progress={progress} weak={weak} onProgress={update} />}
+    </div>
+  );
+}
+
+function ThemeGrid({ set, progress, weak }: { set: PuzzleSet; progress: PuzzleProgress; weak: PuzzleTheme[] }) {
+  const [coach] = useCoach();
+  const ordered = [...weak, ...PUZZLE_THEME_ORDER.filter((theme) => !weak.includes(theme))];
+
+  useEffect(() => {
+    window.__izichessPuzzles = { rating: progress.rating, session: { solved: 0, failed: 0 }, weak };
+  }, [progress, weak]);
+
+  return (
+    <>
+      <div className="mb-5 flex items-center gap-4 rounded-2xl border border-amber-400/30 bg-stone-900 p-4">
+        <CoachAvatar coach={coach.id} mood={weak.length ? 'thinking' : 'happy'} size={56} decorative />
+        <p className="min-w-0 flex-1 text-sm text-stone-200">
+          {weak.length
+            ? `Pelas suas partidas, comece por ${weak.map((theme) => PUZZLE_THEMES[theme].label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')}: são os erros que mais se repetem.`
+            : 'Analise algumas partidas suas e abra o seu perfil: os temas dos erros que mais se repetem aparecem primeiro aqui.'}
+        </p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {ordered.map((theme) => {
+          const stats = themeStats(set[theme], progress);
+          return (
+            <li key={theme}>
+              <a
+                href={`#/temas/${theme}`}
+                className="block h-full rounded-2xl border border-stone-800 bg-stone-900 p-4 hover:border-stone-600"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-semibold text-stone-50">{PUZZLE_THEMES[theme].label}</h2>
+                  {weak.includes(theme) && (
+                    <span className="shrink-0 rounded-full border border-amber-400/50 px-2 py-0.5 text-xs text-amber-200">
+                      ponto fraco
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-sm text-stone-400">{PUZZLE_THEMES[theme].description}</p>
+                <div className="mt-3 h-1.5 rounded-full bg-stone-800">
+                  <div className="h-full rounded-full bg-[#338ced]" style={{ width: `${(stats.solved / stats.total) * 100}%` }} />
+                </div>
+                <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
+                  {stats.solved} de {stats.total} resolvidos
+                  {stats.tried > stats.solved && ` · ${stats.tried - stats.solved} a rever`}
+                </p>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-6 text-center text-xs text-stone-500">
+        Problemas do banco aberto do Lichess (domínio público, CC0).
+      </p>
+    </>
+  );
+}
+
+function Session({
+  theme,
+  puzzles,
+  progress,
+  weak,
+  onProgress,
+}: {
+  theme: PuzzleTheme;
+  puzzles: Puzzle[];
+  progress: PuzzleProgress;
+  weak: PuzzleTheme[];
+  onProgress: (progress: PuzzleProgress) => void;
+}) {
+  const [coach] = useCoach();
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const [current, setCurrent] = useState<Puzzle | undefined>(() => nextPuzzle(puzzles, progress));
+  const [session, setSession] = useState({ solved: 0, failed: 0 });
+  const [delta, setDelta] = useState<number | null>(null);
+
+  useEffect(() => {
+    window.__izichessPuzzles = {
+      theme,
+      puzzle: current && { id: current.id, fen: current.fen, moves: current.moves, rating: current.rating },
+      rating: progress.rating,
+      session,
+      weak,
+    };
+  }, [theme, current, progress, session, weak]);
+
+  const footer = useMemo(() => {
+    if (!current) return undefined;
+    const parts = [`Problema ${current.id} do Lichess · rating ${current.rating}`];
+    if (session.solved + session.failed > 0) parts.push(`nesta sessão: ${session.solved} de primeira, ${session.failed} com ajuda`);
+    if (delta !== null) parts.push(`nível ${delta >= 0 ? '+' : '−'}${Math.abs(delta)}`);
+    return parts.join(' · ');
+  }, [current, session, delta]);
+
+  if (!current) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
+        <CoachAvatar coach={coach.id} mood="celebrate" size={112} className="mb-4" decorative />
+        <h2 className="text-lg font-semibold text-stone-50">Você passou por todos os problemas deste tema!</h2>
+        <p className="mt-2 text-sm text-stone-400">Os que errou voltam em alguns dias. Enquanto isso, que tal outro tema?</p>
+        <a href="#/temas" className="mt-6 rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300">
+          Ver os temas
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <PuzzleView
+      key={current.id}
+      puzzle={current}
+      footer={footer}
+      onResult={(ok) => {
+        const next = recordResult(progress, current, ok);
+        setDelta(next.rating - progress.rating);
+        onProgress(next);
+        setSession((value) => (ok ? { ...value, solved: value.solved + 1 } : { ...value, failed: value.failed + 1 }));
+      }}
+      onNext={() => {
+        const exclude = new Set(seen).add(current.id);
+        setSeen(exclude);
+        setDelta(null);
+        setCurrent(nextPuzzle(puzzles, loadPuzzleProgress(), { exclude }));
+      }}
+    />
+  );
+}

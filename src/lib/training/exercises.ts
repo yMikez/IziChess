@@ -32,6 +32,10 @@ export interface ExerciseProgress {
   /** Vezes que acertou (em qualquer rodada). */
   solvedCount: number;
   updatedAt?: number;
+  /** Caixa da repetição espaçada: 0 = aprendendo; sobe a cada acerto limpo. */
+  box?: number;
+  /** Quando o exercício volta para o treino do dia (ms). */
+  dueAt?: number;
 }
 
 export interface Exercise {
@@ -172,11 +176,75 @@ export function solutionSan(exercise: Exercise): string | undefined {
   }
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+/** Dias até a próxima revisão, por caixa (1 a 4): acertou de novo, o intervalo cresce. */
+export const REVIEW_DAYS = [1, 3, 7, 30];
+const LAST_BOX = REVIEW_DAYS.length;
+
+/**
+ * Agenda a próxima revisão. Acerto limpo (sem dica nem erro) sobe uma caixa;
+ * acerto com ajuda volta para a primeira; solução mostrada recomeça do zero.
+ * Nos dois últimos casos o exercício volta amanhã.
+ */
+function schedule(progress: ExerciseProgress, outcome: 'clean' | 'helped' | 'revealed', now: number): ExerciseProgress {
+  const box = outcome === 'clean' ? Math.min((progress.box ?? 0) + 1, LAST_BOX) : outcome === 'helped' ? 1 : 0;
+  return { ...progress, box, dueAt: now + REVIEW_DAYS[Math.max(box, 1) - 1]! * DAY };
+}
+
 /** Progresso depois de uma tentativa. */
 export function afterAttempt(progress: ExerciseProgress, correct: boolean, now = Date.now()): ExerciseProgress {
-  if (correct) return { ...progress, status: 'solved', solvedCount: progress.solvedCount + 1, updatedAt: now };
+  if (correct) {
+    const clean = progress.misses === 0 && progress.hints === 0;
+    return schedule(
+      { ...progress, status: 'solved', solvedCount: progress.solvedCount + 1, updatedAt: now },
+      clean ? 'clean' : 'helped',
+      now,
+    );
+  }
   const misses = progress.misses + 1;
-  return { ...progress, misses, status: misses >= MAX_ATTEMPTS ? 'revealed' : progress.status, updatedAt: now };
+  const next = { ...progress, misses, status: misses >= MAX_ATTEMPTS ? 'revealed' : progress.status, updatedAt: now } as ExerciseProgress;
+  return next.status === 'revealed' ? schedule(next, 'revealed', now) : next;
+}
+
+/** A pessoa pediu a solução. */
+export function revealProgress(progress: ExerciseProgress, now = Date.now()): ExerciseProgress {
+  return schedule({ ...progress, status: 'revealed', misses: MAX_ATTEMPTS, updatedAt: now }, 'revealed', now);
+}
+
+/** Quando o exercício volta. Exercícios novos estão sempre em dia; os antigos (sem agenda) voltam um dia depois. */
+export function dueAtOf(progress: ExerciseProgress): number {
+  if (progress.status === 'new') return 0;
+  return progress.dueAt ?? (progress.updatedAt ?? 0) + DAY;
+}
+
+/** Já passou da caixa final: acertou de primeira em todas as revisões. */
+export const isMastered = (progress: ExerciseProgress) => progress.status === 'solved' && (progress.box ?? 0) >= LAST_BOX;
+
+/** Quantos exercícios novos entram por dia no treino, além das revisões. */
+export const DAILY_NEW = 10;
+
+/**
+ * O treino do dia: primeiro as revisões vencidas (as mais atrasadas antes),
+ * depois até `maxNew` exercícios novos, os mais recentes primeiro.
+ */
+export function dailyQueue(exercises: Exercise[], now = Date.now(), maxNew = DAILY_NEW): Exercise[] {
+  const reviews = exercises
+    .filter((exercise) => exercise.progress.status !== 'new' && dueAtOf(exercise.progress) <= now)
+    .sort((a, b) => dueAtOf(a.progress) - dueAtOf(b.progress) || a.ply - b.ply);
+  const fresh = exercises
+    .filter((exercise) => exercise.progress.status === 'new')
+    .sort((a, b) => b.createdAt - a.createdAt || a.ply - b.ply)
+    .slice(0, maxNew);
+  return [...reviews, ...fresh];
+}
+
+/** A próxima revisão que ainda não venceu (ms), se houver. */
+export function nextReviewAt(exercises: Exercise[], now = Date.now()): number | undefined {
+  const upcoming = exercises
+    .filter((exercise) => exercise.progress.status !== 'new')
+    .map((exercise) => dueAtOf(exercise.progress))
+    .filter((due) => due > now);
+  return upcoming.length ? Math.min(...upcoming) : undefined;
 }
 
 /** Recomeça a rodada (para refazer um exercício). */

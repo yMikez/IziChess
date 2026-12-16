@@ -7,18 +7,24 @@ import type { PocotoMood } from '../../lib/mascot/pocoto';
 import { exerciseStore } from '../../lib/storage/exercises';
 import {
   afterAttempt,
+  dailyQueue,
   hintFor,
   judgeByEval,
   judgeMove,
   MAX_ATTEMPTS,
+  nextReviewAt,
   promptFor,
   restart,
+  revealProgress,
   solutionSan,
   trainingQueue,
   type Exercise,
   type MoveVerdict,
 } from '../../lib/training/exercises';
-import { Pocoto } from '../mascot/Pocoto';
+import { savedWeakThemes } from '../../lib/training/puzzles';
+import { PUZZLE_THEMES } from '../../lib/training/themes';
+import { useCoach } from '../coach/useCoach';
+import { CoachAvatar } from '../mascot/CoachAvatar';
 import { useEngineCheck } from './useEngineCheck';
 
 interface TrainingPageProps {
@@ -43,16 +49,38 @@ const WRONG_FLASH_MS = 900;
 
 const pct = (value: number) => `${Math.round(value)}%`;
 
+/** "amanhã", "em 3 dias" */
+function whenText(at: number, now = Date.now()): string {
+  const days = Math.max(1, Math.ceil((at - now) / (24 * 60 * 60 * 1000)));
+  return days === 1 ? 'amanhã' : `em ${days} dias`;
+}
+
+/** Depois do treino do dia: problemas do tema mais fraco (ou a lista de temas). */
+function puzzleLink(): { label: string; href: string } {
+  const [weak] = savedWeakThemes();
+  return weak
+    ? { label: `Problemas de ${PUZZLE_THEMES[weak].label.toLowerCase()}`, href: `#/temas/${weak}` }
+    : { label: 'Problemas por tema', href: '#/temas' };
+}
+
 export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
   const [queue, setQueue] = useState<Exercise[] | null>(null);
+  const [nextReview, setNextReview] = useState<number | undefined>();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [session, setSession] = useState({ solved: 0, revealed: 0 });
+  const [total, setTotal] = useState(0);
+  const link = useMemo(puzzleLink, []);
 
   useEffect(() => {
     const store = exerciseStore();
     (gameKey ? store.forGame(gameKey) : store.all())
-      .then((items) => setQueue(trainingQueue(items, { includeSolved: Boolean(gameKey) })))
+      .then((items) => {
+        // De uma partida: todos os erros dela. Sem partida: o treino do dia.
+        setQueue(gameKey ? trainingQueue(items, { includeSolved: true }) : dailyQueue(items));
+        setNextReview(nextReviewAt(items));
+        setTotal(items.length);
+      })
       .catch((error: Error) => setLoadError(error.message));
   }, [gameKey]);
 
@@ -70,10 +98,11 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
           ← Voltar
         </button>
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-stone-50">Refaça seus erros</h1>
+          <h1 className="text-lg font-semibold text-stone-50">{gameKey ? 'Refaça seus erros' : 'Treino do dia'}</h1>
           <p className="text-sm text-stone-400">
-            {gameKey ? 'Os erros desta partida.' : 'Os erros das suas partidas analisadas.'} Ache um lance melhor do que o
-            da partida.
+            {gameKey
+              ? 'Os erros desta partida. Ache um lance melhor do que o da partida.'
+              : 'Erros das suas partidas: os novos e os que voltam para revisão (em 1, 3, 7 e 30 dias, enquanto você acertar).'}
           </p>
         </div>
         {queue && queue.length > 0 && !finished && (
@@ -85,21 +114,32 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
 
       {loadError && <EmptyState mood="worried" title="Não deu para abrir os exercícios." text={loadError} onBack={onBack} />}
       {!loadError && queue === null && <EmptyState mood="analyzing" title="Carregando os exercícios…" />}
-      {queue?.length === 0 && (
+      {queue?.length === 0 && total === 0 && (
         <EmptyState
           mood="sleeping"
           title="Nenhum erro para refazer."
-          text="Analise uma partida sua: os erros, erros graves e chances perdidas viram exercícios aqui."
+          text="Analise uma partida sua: os erros, erros graves e chances perdidas viram exercícios aqui. Enquanto isso, treine com problemas."
           onBack={onBack}
+          link={link}
+        />
+      )}
+      {queue?.length === 0 && total > 0 && (
+        <EmptyState
+          mood="happy"
+          title="Nada para revisar hoje."
+          text={`${nextReview ? `A próxima revisão é ${whenText(nextReview)}. ` : ''}Que tal uns problemas enquanto isso?`}
+          onBack={onBack}
+          link={link}
         />
       )}
       {finished && queue.length > 0 && (
         <EmptyState
           mood="celebrate"
-          title="Você passou por todos os exercícios!"
-          text={`Nesta rodada: ${session.solved} ${session.solved === 1 ? 'resolvido' : 'resolvidos'}, ${session.revealed} com a solução mostrada.`}
+          title={gameKey ? 'Você passou por todos os exercícios!' : 'Treino de hoje feito!'}
+          text={`Nesta rodada: ${session.solved} ${session.solved === 1 ? 'resolvido' : 'resolvidos'}, ${session.revealed} com a solução mostrada.${gameKey ? '' : ' Cada acerto de primeira aumenta o intervalo até a próxima revisão (1, 3, 7, 30 dias); com ajuda ou erro, volta amanhã.'}`}
           onBack={onBack}
-          action={{ label: 'Recomeçar', onClick: () => setIndex(0) }}
+          action={gameKey ? { label: 'Recomeçar', onClick: () => setIndex(0) } : undefined}
+          link={gameKey ? undefined : link}
         />
       )}
       {exercise && (
@@ -134,6 +174,7 @@ function ExerciseView({
   const [feedback, setFeedback] = useState<Feedback>({ mood: 'thinking', paragraphs: [] });
   const [line, setLine] = useState<{ positions: LinePosition[]; step: number } | null>(null);
   const { warmUp, winAfterMove } = useEngineCheck();
+  const [coach] = useCoach();
   const flash = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -265,8 +306,7 @@ function ExerciseView({
   };
 
   const reveal = () => {
-    const progress = { ...exercise.progress, status: 'revealed' as const, misses: MAX_ATTEMPTS };
-    save({ ...exercise, progress });
+    save({ ...exercise, progress: revealProgress(exercise.progress) });
     setPhase('revealed');
     onResult('revealed');
     setFeedback({ mood: 'neutral', paragraphs: [`A solução era ${solution.san}.`, ...(solution.text ? [solution.text] : [])] });
@@ -344,7 +384,7 @@ function ExerciseView({
 
       <section className="h-fit rounded-2xl border border-stone-800 bg-stone-900 p-4" aria-live="polite">
         <div className="flex items-start gap-3">
-          <Pocoto key={`${phase}-${feedback.mood}`} mood={feedback.mood} size={64} />
+          <CoachAvatar key={`${phase}-${feedback.mood}`} coach={coach.id} mood={feedback.mood} size={64} />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold text-stone-50">
               {phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : `${toMove} jogam`}
@@ -426,7 +466,7 @@ function ExerciseView({
 
         <p className="mt-4 border-t border-stone-800 pt-3 text-xs text-stone-500">
           {game.white} × {game.black}
-          {game.date && ` · ${game.date}`} · lance {moveNumber}
+          {game.date && !game.date.includes('?') && ` · ${game.date}`} · lance {moveNumber}
           {game.opening && ` · ${game.opening}`}
         </p>
       </section>
@@ -440,16 +480,19 @@ function EmptyState({
   text,
   onBack,
   action,
+  link,
 }: {
   mood: PocotoMood;
   title: string;
   text?: string;
   onBack?: () => void;
   action?: { label: string; onClick: () => void };
+  link?: { label: string; href: string };
 }) {
+  const [coach] = useCoach();
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
-      <Pocoto mood={mood} size={112} className="mb-4" decorative />
+      <CoachAvatar coach={coach.id} mood={mood} size={112} className="mb-4" decorative />
       <h2 className="text-lg font-semibold text-stone-50">{title}</h2>
       {text && <p className="mt-2 text-sm text-stone-400">{text}</p>}
       <div className="mt-6 flex gap-3">
@@ -461,6 +504,11 @@ function EmptyState({
           >
             {action.label}
           </button>
+        )}
+        {link && (
+          <a href={link.href} className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300">
+            {link.label}
+          </a>
         )}
         {onBack && (
           <button

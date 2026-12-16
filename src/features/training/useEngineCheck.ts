@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { UciEngine } from '../../lib/engine/engine';
-import { engineScriptPath } from '../../lib/engine/flavors';
-import { WorkerTransport } from '../../lib/engine/transport';
+import type { UciEngine } from '../../lib/engine/engine';
+import { startFullEngine } from '../../lib/engine/start';
 import { winPercent } from '../../lib/eval/score';
 
 /** Nós por lance conferido: ~1 s no motor completo, o bastante para separar lance bom de ruim. */
@@ -15,10 +14,7 @@ export function useEngineCheck() {
   const engine = useRef<Promise<UciEngine> | null>(null);
 
   const start = useCallback(() => {
-    engine.current ??= UciEngine.start(new WorkerTransport(engineScriptPath('full')), {
-      Threads: Math.max(1, (navigator.hardwareConcurrency || 2) - 1),
-      Hash: 64,
-    });
+    engine.current ??= startFullEngine(64);
     // Se falhar, a próxima conferência tenta de novo.
     engine.current.catch(() => (engine.current = null));
     return engine.current;

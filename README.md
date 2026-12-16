@@ -4,7 +4,15 @@ Extensão do Chrome que analisa suas partidas **terminadas** do chess.com com o 
 
 > **Regra de ouro:** o IziChess só analisa partidas que já acabaram. Usar ajuda de motor numa partida em andamento viola a política de fair play do chess.com e dá banimento. Isso faz parte do projeto, não é uma opção.
 
-## Estado atual: fase 3 (professor)
+## Estado atual: fase 4 (coaches e treino)
+
+- **Três coaches:** Vovó Torre (iniciante: explica o que é cada tática e sugere um hábito depois de cada erro), Pocotó (intermediário) e Mestre Bispo (avançado: mostra a avaliação do motor e linhas mais longas). A escolha fica no fim da tela inicial e no rodapé do painel do coach.
+- **Análise em lote:** em "Suas partidas do chess.com", **Analisar em lote** analisa as últimas 5, 10, 20 ou 50 partidas, uma por vez, com o motor completo. As que já estão salvas só ganham os exercícios.
+- **Seu perfil** (botão no topo da tela inicial): placar, precisão partida a partida (gráfico ou tabela), precisão por fase, os erros que mais se repetem (peça solta, ataque duplo sofrido, mate permitido...), aberturas por cor e ritmos. O coach resume o que mais pesa e sugere um hábito. Precisa do usuário do chess.com salvo.
+- **Treino do dia:** os erros das suas partidas voltam para revisão em 1, 3, 7 e 30 dias, enquanto você acertar de primeira; com dica ou erro, voltam no dia seguinte. Até 10 erros novos por dia.
+- **Problemas por tema:** 1.163 problemas do Lichess em 13 temas (garfos, cravadas, mates, defesa...), escolhidos perto do seu nível, que sobe e desce a cada problema. Os temas dos seus erros mais comuns aparecem primeiro, marcados como ponto fraco.
+
+### Fase 3 (professor)
 
 - **O Pocotó explica cada lance:** o que dá errado depois de um erro (garfo, cravada, espeto, ataque descoberto, xeque duplo, peça solta, peça presa, ameaça de mate, mate do corredor, mate abafado, caçada ao rei, par de bispos) e o que era melhor. Cada explicação vem com botões **▶** que tocam a linha no tabuleiro.
 - **Detector de táticas próprio** (`src/lib/tactics`), conferido em 60 mil puzzles do Lichess: garfo com 80% de precisão, mates com 99,5% ou mais. As táticas só contam quando a continuação confirma (o material cai de verdade).
@@ -63,6 +71,7 @@ Depois de mudar o código, rode `npm run build` de novo e clique em recarregar (
 | `node scripts/build-openings.ts` | Baixa o banco de aberturas do Lichess e regera `src/data/openings.json` |
 | `npm run icons` | Regera os ícones da extensão (`public/icon/*.png`) a partir do SVG do Pocotó |
 | `npx jiti scripts/fetch-puzzles.ts [N]` | Baixa N puzzles do Lichess (padrão 60 mil) para `data-dev/puzzles.csv`, só para desenvolvimento |
+| `npx jiti scripts/build-puzzles.ts` | Escolhe os problemas por tema da amostra baixada e regera `src/data/puzzles.json` |
 | `npm run eval:tactics` | Mede precisão e cobertura do detector de táticas nos puzzles baixados |
 | `npx jiti scripts/inspect-tactics.ts <tema> tp\|fp\|fn N` | Mostra exemplos de acertos, falsos positivos ou perdidos de um tema |
 
@@ -77,7 +86,11 @@ src/
   features/
     home/                  tela inicial: partidas do chess.com, PGN, exemplos
     review/                tela de revisão (tabuleiro, gráfico, lances, coach, momentos-chave)
-    training/              "Refaça seus erros"
+    training/              treino do dia e "Refaça seus erros"
+    batch/                 análise em lote
+    profile/               "Seu perfil": padrões entre as partidas
+    puzzles/               problemas por tema
+    coach/                 escolha do coach
     mascot/                o Pocotó em React
     import/                abre uma partida do chess.com pelo id
     engine-lab/            laboratório do motor
@@ -88,12 +101,15 @@ src/
     eval/                  pontuação → chance de vitória, formatação
     chess/                 PGN → posições, notação em português, partidas de exemplo
     tactics/               detector de táticas (garfo, cravada, espeto...) e análise de linhas
-    coach/                 textos do Pocotó, momentos-chave, precisão por fase
-    training/              exercícios: geração, conferência, dicas, progresso
+    coach/                 textos dos coaches, momentos-chave, precisão por fase
+    training/              exercícios, repetição espaçada, problemas por tema
+    profile/               perfil: fatos de cada partida e o resumo entre elas
+    batch/                 fila da análise em lote
     storage/               banco local (IndexedDB): análises e exercícios
     mascot/                as expressões do Pocotó em SVG
     bench/                 benchmark e comparação entre configurações
   data/openings.json       aberturas (Lichess, CC0)
+  data/puzzles.json        problemas por tema (Lichess, CC0), gerado por scripts/build-puzzles.ts
 tests/                     testes de integração com o motor (Node)
 scripts/                   benchmark, validação, aberturas, puzzles, ícones
 public/icon/               ícones da extensão (gerados por npm run icons)
@@ -109,6 +125,6 @@ O Stockfish multi-thread usa `SharedArrayBuffer`, que o Chrome só libera em pá
 
 O banco de aberturas é do projeto [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
 
-Os puzzles usados para medir o detector de táticas são do [banco de puzzles do Lichess](https://database.lichess.org/#puzzles) (CC0). Eles ficam só em `data-dev/` (fora do git) e não vão para a extensão.
+Os puzzles são do [banco de puzzles do Lichess](https://database.lichess.org/#puzzles) (CC0). A amostra usada para medir o detector de táticas fica só em `data-dev/` (fora do git); os 1.163 problemas por tema vão na extensão em `src/data/puzzles.json`.
 
 O Stockfish é GPLv3 (texto em `engine/COPYING-stockfish.txt` dentro do build). Ele roda como um programa separado, conversando por UCI. Por enquanto o IziChess é só para uso pessoal; se um dia for publicado, o código-fonte do Stockfish precisa acompanhar a distribuição.

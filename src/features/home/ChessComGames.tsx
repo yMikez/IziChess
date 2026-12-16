@@ -11,11 +11,23 @@ import {
 } from '../../lib/chesscom/api';
 import { formatTimeControl, formatWhen, TIME_CLASS_LABELS } from '../../lib/chesscom/format';
 import { savedUsername, saveUsername } from '../../lib/chesscom/settings';
+import type { BatchItem } from '../../lib/batch/queue';
 
 const PAGE = 15;
 
 interface ChessComGamesProps {
   onOpen: (game: GameSummary) => void;
+  /** Manda as partidas mais recentes para a análise em lote. */
+  onAnalyzeBatch: (items: BatchItem[]) => void;
+}
+
+const BATCH_SIZES = [5, 10, 20, 50];
+
+/** "vs Fulano (1600) · Blitz 3+2 · há 2 h". */
+function batchTitle(game: GameSummary, username: string): string {
+  const opponent = game.white.username.toLowerCase() === username ? game.black : game.white;
+  const clock = `${TIME_CLASS_LABELS[game.timeClass] ?? game.timeClass} ${formatTimeControl(game.timeControl)}`;
+  return `vs ${opponent.username} (${opponent.rating}) · ${clock} · ${formatWhen(game.endTime)}`;
 }
 
 interface ListState {
@@ -26,7 +38,8 @@ interface ListState {
   games: GameSummary[];
 }
 
-export function ChessComGames({ onOpen }: ChessComGamesProps) {
+export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
+  const [batchSize, setBatchSize] = useState(10);
   const [input, setInput] = useState(() => savedUsername() ?? '');
   const [list, setList] = useState<ListState | null>(null);
   const [visible, setVisible] = useState(PAGE);
@@ -94,6 +107,30 @@ export function ChessComGames({ onOpen }: ChessComGamesProps) {
     }
   };
 
+  /** Busca as N partidas mais recentes (pode precisar de mais meses) e manda para o lote. */
+  const analyzeLatest = async () => {
+    if (!list) return;
+    const id = ++requestId.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const filled = await fill(list, batchSize, id);
+      if (!filled) return;
+      setList(filled);
+      onAnalyzeBatch(
+        filled.games.slice(0, batchSize).map((game) => ({
+          id: `${game.kind}/${game.id}`,
+          title: batchTitle(game, filled.username),
+          pgn: game.pgn,
+        })),
+      );
+    } catch (caught) {
+      if (id === requestId.current) setError((caught as Error).message);
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  };
+
   // Com um usuário salvo, já abre a lista.
   useEffect(() => {
     const saved = savedUsername();
@@ -140,7 +177,35 @@ export function ChessComGames({ onOpen }: ChessComGamesProps) {
       )}
 
       {games.length > 0 && list && (
-        <ul className="mt-4 divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-800">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-stone-800 bg-stone-950/40 px-3 py-2 text-sm text-stone-300">
+          <span>Analisar as últimas</span>
+          <select
+            aria-label="Quantas partidas analisar"
+            value={batchSize}
+            onChange={(event) => setBatchSize(Number(event.target.value))}
+            className="rounded-md border border-stone-700 bg-stone-800 px-2 py-1 text-stone-100"
+          >
+            {BATCH_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+          <span>partidas de uma vez</span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void analyzeLatest()}
+            className="ml-auto rounded-lg border border-amber-400/50 px-3 py-1.5 text-amber-200 hover:border-amber-300 disabled:opacity-40"
+            title="Uma por vez, com o motor completo. As já analisadas só ganham os exercícios."
+          >
+            Analisar em lote
+          </button>
+        </div>
+      )}
+
+      {games.length > 0 && list && (
+        <ul className="mt-3 divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-800">
           {games.map((game) => (
             <li key={`${game.kind}/${game.id}`}>
               <GameRow game={game} username={list.username} onOpen={() => onOpen(game)} />
