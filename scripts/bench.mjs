@@ -40,7 +40,7 @@ try {
     if (message.type() === 'error') console.error('[console]', message.text());
   });
 
-  await page.goto(`chrome-extension://${extensionId}/analysis.html?bench=${mode}`);
+  await page.goto(`chrome-extension://${extensionId}/analysis.html?bench=${mode}#/lab`);
   console.log(`IziChess · benchmark "${mode}" · extensão ${extensionId}\n`);
 
   let sawRunning = false;

@@ -18,6 +18,8 @@ import { KASPAROV_TOPALOV_1999, SAMPLE_GAMES } from '../../lib/chess/sample-game
 import { ENGINE_FLAVORS, engineScriptPath, type EngineFlavorId } from '../../lib/engine/flavors';
 import { WorkerTransport } from '../../lib/engine/transport';
 import { formatScore } from '../../lib/eval/score';
+import { Button } from '../ui/Button';
+import { choiceClass, PageHeader, ProgressBar } from '../ui/Layout';
 import { formatDuration, formatPercent, formatPoints, formatSpeed } from './format';
 
 interface ResultRow {
@@ -109,7 +111,7 @@ function buildRows(runs: BenchRun[]): ResultRow[] {
   }));
 }
 
-export function EngineLab() {
+export function EngineLab({ onBack }: { onBack: () => void }) {
   const system = useMemo(readSystemInfo, []);
   const [gameChoice, setGameChoice] = useState(KASPAROV_TOPALOV_1999.id);
   const [pgnText, setPgnText] = useState('');
@@ -199,36 +201,25 @@ export function EngineLab() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
-      <header className="mb-8 flex items-center gap-4">
-        <div
-          aria-hidden
-          className="flex size-14 items-center justify-center rounded-2xl bg-amber-400 text-4xl text-stone-900 shadow-lg shadow-amber-400/20"
-        >
-          ♞
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-stone-50">IziChess</h1>
-          <p className="text-stone-400">Laboratório do motor · fase 1</p>
-        </div>
-      </header>
+      <PageHeader title="Laboratório do motor" subtitle="Velocidade e precisão do Stockfish neste computador" onBack={onBack} />
 
-      <p className="mb-8 max-w-3xl text-stone-300">
+      <p className="mb-8 max-w-3xl text-md text-muted">
         Mede quanto tempo o Stockfish leva para analisar uma partida inteira neste computador e quanto cada
         configuração concorda com a análise mais profunda. É com esses números que vamos escolher o motor e a
         profundidade da análise de verdade.
       </p>
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+      <div className="grid gap-6 full:grid-cols-[22rem_1fr]">
         <div className="space-y-6">
           <SystemPanel system={system} />
 
-          <section className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-            <h2 className="mb-4 font-semibold text-stone-100">Configuração</h2>
+          <section className="rounded-card border border-line bg-surface p-5">
+            <h2 className="mb-4 font-title text-md font-extrabold text-fg">Configuração</h2>
 
             <Field label="Partida">
               <select
                 aria-label="Partida"
-                className="w-full rounded-lg border border-stone-700 bg-stone-800 px-3 py-2"
+                className="w-full rounded-chip border border-line bg-surface-2 px-3 py-2"
                 value={gameChoice}
                 disabled={running}
                 onChange={(event) => setGameChoice(event.target.value)}
@@ -243,7 +234,7 @@ export function EngineLab() {
               {gameChoice === PASTE_PGN && (
                 <textarea
                   aria-label="PGN da partida"
-                  className="mt-2 h-32 w-full rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 font-mono text-xs"
+                  className="mt-2 h-32 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-code text-sm"
                   placeholder="1. e4 e5 2. Nf3 ..."
                   value={pgnText}
                   disabled={running}
@@ -261,14 +252,10 @@ export function EngineLab() {
                     disabled={running}
                     title={flavor.description}
                     onClick={() => setConfig({ ...config, flavor: flavor.id })}
-                    className={`rounded-lg border px-3 py-2 text-left transition ${
-                      config.flavor === flavor.id
-                        ? 'border-amber-400 bg-amber-400/10 text-amber-200'
-                        : 'border-stone-700 bg-stone-800 hover:border-stone-500'
-                    }`}
+                    className={choiceClass(config.flavor === flavor.id, 'px-3 py-2 text-left')}
                   >
-                    <span className="block font-medium">{flavor.label}</span>
-                    <span className="text-xs text-stone-400">
+                    <span className="block font-semibold text-fg">{flavor.label}</span>
+                    <span className="font-num text-xs text-subtle">
                       {flavor.approxSizeMb.toLocaleString('pt-BR')} MB
                     </span>
                   </button>
@@ -299,11 +286,7 @@ export function EngineLab() {
                     disabled={running}
                     title={hint}
                     onClick={() => setConfig({ ...config, limitMode: mode })}
-                    className={`rounded-lg border px-3 py-1.5 text-sm transition ${
-                      config.limitMode === mode
-                        ? 'border-amber-400 bg-amber-400/10 text-amber-200'
-                        : 'border-stone-700 bg-stone-800 hover:border-stone-500'
-                    }`}
+                    className={choiceClass(config.limitMode === mode, 'px-3 py-1.5 text-sm text-fg')}
                   >
                     {label}
                   </button>
@@ -312,7 +295,7 @@ export function EngineLab() {
               {config.limitMode === 'nodes' ? (
                 <select
                   aria-label="Nós por posição"
-                  className="w-full rounded-lg border border-stone-700 bg-stone-800 px-3 py-2"
+                  className="w-full rounded-chip border border-line bg-surface-2 px-3 py-2"
                   value={config.nodes}
                   disabled={running}
                   onChange={(event) => setConfig({ ...config, nodes: Number(event.target.value) })}
@@ -338,7 +321,7 @@ export function EngineLab() {
             <Field label="Hash">
               <select
                 aria-label="Hash"
-                className="w-full rounded-lg border border-stone-700 bg-stone-800 px-3 py-2"
+                className="w-full rounded-chip border border-line bg-surface-2 px-3 py-2"
                 value={config.hashMb}
                 disabled={running}
                 onChange={(event) => setConfig({ ...config, hashMb: Number(event.target.value) })}
@@ -353,32 +336,27 @@ export function EngineLab() {
 
             <div className="mt-6 space-y-2">
               {running ? (
-                <button
-                  type="button"
-                  onClick={() => abortRef.current?.abort()}
-                  className="w-full rounded-lg bg-rose-500 px-4 py-2.5 font-semibold text-white hover:bg-rose-400"
-                >
+                <Button variant="danger-solid" className="w-full" onClick={() => abortRef.current?.abort()}>
                   Cancelar
-                </button>
+                </Button>
               ) : (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    className="w-full"
                     disabled={!system.crossOriginIsolated}
                     onClick={() => start([toBenchConfig(config)])}
-                    className="w-full rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-stone-900 hover:bg-amber-300 disabled:opacity-40"
                   >
                     Analisar partida
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    className="w-full"
                     disabled={!system.crossOriginIsolated}
                     onClick={() => start(comparisonMatrix(system.defaultThreads))}
-                    className="w-full rounded-lg border border-stone-600 px-4 py-2.5 font-medium text-stone-200 hover:border-stone-400 disabled:opacity-40"
                   >
                     Rodar comparação completa
-                  </button>
-                  <p className="text-xs leading-relaxed text-stone-500">
+                  </Button>
+                  <p className="text-sm text-subtle">
                     A comparação roda {comparisonMatrix(1).length} configurações seguidas e leva uns 5 minutos.
                     Não rode outra análise ao mesmo tempo (nem em outra janela): elas disputam os mesmos núcleos
                     e os números saem errados.
@@ -392,7 +370,7 @@ export function EngineLab() {
         <div className="space-y-6">
           {job && <ProgressPanel job={job} />}
           {error && (
-            <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-rose-200">{error}</div>
+            <div className="rounded-card border border-danger/40 bg-danger/10 p-4 text-danger">{error}</div>
           )}
           <ResultsPanel rows={rows} onClear={running ? undefined : () => setRuns([])} />
         </div>
@@ -403,22 +381,22 @@ export function EngineLab() {
 
 function SystemPanel({ system }: { system: SystemInfo }) {
   return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-      <h2 className="mb-3 font-semibold text-stone-100">Este computador</h2>
+    <section className="rounded-card border border-line bg-surface p-5">
+      <h2 className="mb-3 font-title text-md font-extrabold text-fg">Este computador</h2>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between">
-          <dt className="text-stone-400">Núcleos lógicos</dt>
-          <dd>{system.cores}</dd>
+          <dt className="text-subtle">Núcleos lógicos</dt>
+          <dd className="font-num">{system.cores}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-stone-400">Multi-thread</dt>
-          <dd className={system.crossOriginIsolated ? 'text-emerald-400' : 'text-rose-400'}>
+          <dt className="text-subtle">Multi-thread</dt>
+          <dd className={system.crossOriginIsolated ? 'text-success' : 'text-danger'}>
             {system.crossOriginIsolated ? 'disponível' : 'indisponível'}
           </dd>
         </div>
       </dl>
       {!system.crossOriginIsolated && (
-        <p className="mt-3 text-sm text-rose-300">
+        <p className="mt-3 text-sm text-danger">
           A página não está isolada (crossOriginIsolated = false), então o motor multi-thread não carrega. Confira
           as chaves cross_origin_* no manifesto.
         </p>
@@ -436,19 +414,17 @@ function ProgressPanel({ job }: { job: Job }) {
     progress && progress.done > 0 ? (elapsedMs / progress.done) * (progress.total - progress.done) : undefined;
 
   return (
-    <section className="rounded-2xl border border-amber-400/30 bg-stone-900 p-5">
+    <section className="rounded-card border border-line bg-surface p-5">
       <div className="mb-2 flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold text-stone-100">{job.label}</h2>
+        <h2 className="font-title text-md font-extrabold text-fg">{job.label}</h2>
         {job.count > 1 && (
-          <span className="text-sm text-stone-400">
+          <span className="text-sm text-subtle">
             configuração {job.index + 1} de {job.count}
           </span>
         )}
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-stone-800">
-        <div className="h-full bg-amber-400 transition-[width]" style={{ width: `${fraction * 100}%` }} />
-      </div>
-      <p className="mt-3 font-mono text-sm text-stone-300">
+      <ProgressBar value={fraction} label="Progresso da medição" />
+      <p className="mt-3 font-num text-sm text-muted">
         {!progress
           ? 'Carregando o motor…'
           : current
@@ -460,7 +436,7 @@ function ProgressPanel({ job }: { job: Job }) {
               }`
             : `posição ${progress.done}/${progress.total}`}
       </p>
-      <p className="mt-1 text-sm text-stone-400">
+      <p className="mt-1 text-sm text-subtle">
         decorrido {formatDuration(elapsedMs)}
         {remainingMs !== undefined && ` · faltam ~${formatDuration(remainingMs)}`}
       </p>
@@ -471,26 +447,26 @@ function ProgressPanel({ job }: { job: Job }) {
 function ResultsPanel({ rows, onClear }: { rows: ResultRow[]; onClear?: () => void }) {
   if (rows.length === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-stone-700 p-8 text-center text-stone-400">
+      <section className="rounded-card border border-dashed border-line p-8 text-center text-subtle">
         Nenhum resultado ainda. Rode uma análise ou a comparação completa.
       </section>
     );
   }
 
   return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+    <section className="rounded-card border border-line bg-surface p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-semibold text-stone-100">Resultados</h2>
+        <h2 className="font-title text-md font-extrabold text-fg">Resultados</h2>
         {onClear && (
-          <button type="button" onClick={onClear} className="text-sm text-stone-400 hover:text-stone-200">
+          <Button variant="ghost" size="sm" onClick={onClear}>
             Limpar
-          </button>
+          </Button>
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead className="text-left text-stone-400">
-            <tr className="border-b border-stone-800">
+        <table className="w-full font-num text-sm">
+          <thead className="text-left text-subtle">
+            <tr className="border-b border-line">
               <th className="py-2 pr-4 font-medium">Configuração</th>
               <th className="py-2 pr-4 text-right font-medium">Carregar</th>
               <th className="py-2 pr-4 text-right font-medium">Partida inteira</th>
@@ -503,17 +479,17 @@ function ResultsPanel({ rows, onClear }: { rows: ResultRow[]; onClear?: () => vo
           </thead>
           <tbody>
             {rows.map(({ summary, comparison, isReference }, index) => (
-              <tr key={index} className="border-b border-stone-800/60 last:border-0">
-                <td className="py-2 pr-4">
+              <tr key={index} className="border-b border-line last:border-0">
+                <td className="py-2 pr-4 font-sans">
                   {summary.label}
                   {isReference && (
-                    <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs text-emerald-300">
+                    <span className="ml-2 rounded-chip border border-success/50 px-1.5 py-0.5 text-xs text-success">
                       referência
                     </span>
                   )}
                 </td>
                 <td className="py-2 pr-4 text-right">{formatDuration(summary.loadMs)}</td>
-                <td className="py-2 pr-4 text-right font-semibold text-stone-100">
+                <td className="py-2 pr-4 text-right font-semibold text-fg">
                   {formatDuration(summary.totalMs)}
                 </td>
                 <td className="py-2 pr-4 text-right">{formatDuration(summary.avgMs)}</td>
@@ -530,9 +506,9 @@ function ResultsPanel({ rows, onClear }: { rows: ResultRow[]; onClear?: () => vo
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-xs leading-relaxed text-stone-500">
-        <strong className="text-stone-400">Mesmo lance</strong>: em quantas posições o melhor lance coincide com o
-        da referência (motor completo, maior profundidade). <strong className="text-stone-400">Diferença</strong>:
+      <p className="mt-4 text-sm text-subtle">
+        <strong className="text-muted">Mesmo lance</strong>: em quantas posições o melhor lance coincide com o
+        da referência (motor completo, maior profundidade). <strong className="text-muted">Diferença</strong>:
         quanto a chance de vitória estimada se afasta da referência, em média, em pontos percentuais. A busca
         multi-thread não é determinística, então rodar a mesma configuração duas vezes pode variar um pouco.
       </p>
@@ -543,7 +519,7 @@ function ResultsPanel({ rows, onClear }: { rows: ResultRow[]; onClear?: () => vo
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mb-4" role="group" aria-label={label}>
-      <span className="mb-1.5 block text-sm text-stone-400">{label}</span>
+      <span className="mb-1.5 block text-sm text-subtle">{label}</span>
       {children}
     </div>
   );
@@ -559,13 +535,13 @@ function Slider(props: {
 }) {
   return (
     <label className="mb-4 block">
-      <span className="mb-1.5 flex justify-between text-sm text-stone-400">
+      <span className="mb-1.5 flex justify-between text-sm text-subtle">
         {props.label}
-        <span className="font-medium text-stone-100 tabular-nums">{props.value}</span>
+        <span className="font-num font-semibold text-fg">{props.value}</span>
       </span>
       <input
         type="range"
-        className="w-full accent-amber-400"
+        className="w-full accent-fg"
         min={props.min}
         max={props.max}
         value={props.value}

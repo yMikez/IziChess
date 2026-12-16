@@ -2,7 +2,7 @@
   "name": "izichess",
   "description": "Análise instrutiva de partidas do chess.com, com o Pocotó como coach.",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -12,11 +12,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "bench": "wxt build && node scripts/bench.mjs",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "validate": "wxt build && node scripts/validate.mjs",
+    "eval:tactics": "jiti scripts/eval-tactics.ts",
+    "personagens": "jiti scripts/recortar-personagens.ts"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",
+    "react-chessboard": "^5.12.4",
     "react-dom": "^19.3.1",
     "stockfish": "^19.0.2"
   },
@@ -25,7 +30,10 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@wxt-dev/module-react": "^1.2.2",
+    "fake-indexeddb": "^6.2.9",
+    "jiti": "^2.7.0",
     "puppeteer": "^26.2.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",

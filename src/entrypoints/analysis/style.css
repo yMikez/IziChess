@@ -1,13 +1,282 @@
 @import 'tailwindcss';
+@import '../../styles/tokens.css';
+@import '../../styles/fonts.css';
 
-@theme {
-  --font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+/*
+ * O Tailwind só conhece os tokens: a paleta, as fontes, os tamanhos, os cantos
+ * e as sombras padrão saem, e entram apelidos que apontam para tokens.css.
+ * Uma classe que não existe aqui (stone-500, text-[11px]...) não gera CSS.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-ink: var(--ink);
+  --color-ivory: var(--ivory);
+  --color-slate: var(--slate);
+  --color-collar: var(--collar);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-series: var(--series);
+  --color-win: var(--result-win);
+  --color-draw: var(--result-draw);
+  --color-loss: var(--result-loss);
+  --color-cls-brilliant: var(--cls-brilliant);
+  --color-cls-great: var(--cls-great);
+  --color-cls-best: var(--cls-best);
+  --color-cls-excellent: var(--cls-excellent);
+  --color-cls-good: var(--cls-good);
+  --color-cls-book: var(--cls-book);
+  --color-cls-forced: var(--cls-forced);
+  --color-cls-inaccuracy: var(--cls-inaccuracy);
+  --color-cls-mistake: var(--cls-mistake);
+  --color-cls-miss: var(--cls-miss);
+  --color-cls-blunder: var(--cls-blunder);
+
+  --font-*: initial;
+  --font-sans: var(--font-ui);
+  --font-title: var(--font-display);
+  --font-title--font-variation-settings: var(--font-display-axes);
+  --font-num: var(--font-figures);
+  --font-num--font-variation-settings: var(--font-figures-axes);
+  --font-num--font-feature-settings: var(--font-figures-features);
+  --font-logo: var(--font-brand);
+  --font-code: var(--font-system-mono);
+
+  --text-*: initial;
+  --text-xs: var(--fs-xs);
+  --text-xs--line-height: 1.4;
+  --text-sm: var(--fs-sm);
+  --text-sm--line-height: 1.45;
+  --text-md: var(--fs-md);
+  --text-md--line-height: 1.5;
+  --text-lg: var(--fs-lg);
+  --text-lg--line-height: 1.3;
+  --text-xl: var(--fs-xl);
+  --text-xl--line-height: 1.15;
+  --text-2xl: var(--fs-2xl);
+  --text-2xl--line-height: 1.05;
+
+  --radius-*: initial;
+  --radius-chip: var(--radius-sm);
+  --radius-card: var(--radius-md);
+  --radius-panel: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-cartoon: var(--shadow-hard);
+  --shadow-tabuleiro: var(--shadow-board);
+
+  --ease-*: initial;
+
+  /* compact < 760 px · half 760–1099 px · full ≥ 1100 px */
+  --breakpoint-*: initial;
+  --breakpoint-half: 760px;
+  --breakpoint-full: 1100px;
 }
 
-html {
-  color-scheme: dark;
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--bg);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--brand);
+    color: var(--brand-ink);
+  }
 }
 
-body {
-  @apply bg-stone-950 text-stone-200 antialiased;
+@layer components {
+  /* Contorno branco de figurinha nos personagens: no CSS, não na imagem. */
+  .sticker {
+    filter: drop-shadow(3px 0 0 var(--sticker-outline)) drop-shadow(-3px 0 0 var(--sticker-outline))
+      drop-shadow(0 3px 0 var(--sticker-outline)) drop-shadow(0 -3px 0 var(--sticker-outline))
+      drop-shadow(var(--sticker-shadow));
+  }
+
+  /* Peças do IziChess: contorno claro fino, como os adesivos dos personagens. */
+  .piece-sticker {
+    filter: drop-shadow(1.5px 0 0 var(--ivory)) drop-shadow(-1.5px 0 0 var(--ivory)) drop-shadow(0 1.5px 0 var(--ivory))
+      drop-shadow(0 -1.5px 0 var(--ivory));
+  }
+
+  /* Moldura do tabuleiro (guia, 2.3): contorno de tinta e sombra dura. */
+  .board-frame {
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-board);
+    overflow: hidden;
+  }
+  /* Tabuleiro 3D (opcional): ele deita a partir da borda de baixo e as peças ficam de pé. */
+  .board-3d {
+    overflow: visible;
+    transform: perspective(1400px) rotateX(30deg);
+    transform-origin: 50% 100%;
+  }
+  .board-3d * {
+    transform-style: preserve-3d;
+  }
+  .board-3d [data-piece] {
+    rotate: x -30deg;
+    transform-origin: 50% 90%;
+  }
+
+  /* Botão pressionado afunda um pouco. */
+  .press {
+    transition-property: transform, translate, background-color, border-color, color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  /* Números: precisão, avaliação, lances. */
+  .num {
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-figures-axes);
+    font-feature-settings: var(--font-figures-features);
+  }
+}
+
+/*
+ * Movimento (guia, seção 6): só transform e opacity, durações dos tokens.
+ * Com prefers-reduced-motion, tokens.css zera as durações e os componentes
+ * nem disparam as animações chamativas.
+ */
+@layer components {
+  /* A pose que sai encolhe e some. A que entra, o balanço e a tremida são montados em CoachFigure. */
+  .anim-pose-out {
+    animation: pose-out var(--dur-fast) var(--ease-out) both;
+  }
+  /* Selo da classificação: aparece com um pulinho. */
+  .anim-pop {
+    animation: pop var(--dur-slow) var(--ease-spring) both;
+  }
+  /* Cards entram subindo 8 px, um depois do outro (--i = posição). */
+  .anim-rise {
+    animation: rise var(--dur-base) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  /* O texto do coach aparece inteiro, sem "digitar". */
+  .anim-fade {
+    animation: fade var(--dur-base) var(--ease-out) both;
+  }
+  /* Uma estrela do brilhante: sai do centro até (--dx, --dy) e some. */
+  .anim-star {
+    animation: star var(--dur-burst) var(--ease-out) both;
+  }
+}
+
+@keyframes bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -6px;
+  }
+}
+@keyframes pose-in {
+  from {
+    scale: 1.05;
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    rotate: -3deg;
+  }
+  40%,
+  80% {
+    rotate: 3deg;
+  }
+}
+@keyframes pose-out {
+  to {
+    scale: 0.9;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 8px;
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes star {
+  0% {
+    translate: 0 0;
+    scale: 0.4;
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx) var(--dy);
+    scale: 1;
+    opacity: 0;
+  }
+}
+
+/* Troca de tela: um fade curto (View Transitions). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* As peças deslizam até a casa e quicam no fim. */
+[data-piece] {
+  transition-timing-function: var(--ease-spring) !important;
 }

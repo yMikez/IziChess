@@ -39,3 +39,16 @@ export function formatScore(score: Score, sideToMove: Color): string {
   if (pawns === 0) return '0.00';
   return `${pawns > 0 ? '+' : ''}${pawns.toFixed(2)}`;
 }
+
+/**
+ * A versão curta para a barra de avaliação, que é estreita: "+0.14" vira "0.1",
+ * "-12.35" vira "-12". Mate ("M3"), "#" e resultados ("1-0") ficam como estão.
+ */
+export function formatBarScore(scoreText: string): string {
+  const text = scoreText.replace(/^\+/, '');
+  if (!/^-?\d+\.\d+$/.test(text)) return text;
+  const pawns = Number(text);
+  if (Math.abs(pawns) >= 10) return String(Math.trunc(pawns));
+  const rounded = Math.round(pawns * 10) / 10;
+  return (rounded === 0 ? 0 : rounded).toFixed(1);
+}

@@ -1,0 +1,167 @@
+/*
+ * Tokens do IziChess: a única fonte de cores, fontes, tamanhos, formas e
+ * movimento. O resto do código usa só estas variáveis (direto ou pelas
+ * classes do Tailwind, que apontam para cá em style.css).
+ * Guia: "Cartum dos anos 30 encontra painel de análise". Depois da fase 6
+ * as cores ficaram mais vivas (as do guia ficavam apagadas no uso).
+ */
+:root {
+  /* Fundo e superfícies */
+  --bg: #142029;
+  --surface: #1b2b37;
+  --surface-2: #243848;
+  --border: #3b5568;
+
+  /* Texto. Nada mais apagado que --text-subtle (≥ 6:1 em qualquer superfície). */
+  --text: #fbeed3;
+  --text-muted: #d3dee4;
+  --text-subtle: #a3bfcd;
+
+  /* Marca: âmbar só para marca, botão principal e foco. */
+  --brand: #ffc83d;
+  --brand-ink: #1b1410;
+  --ink: #1b1410;
+
+  /* Personagens */
+  --ivory: #f4e7cc;
+  --slate: #4c6b7a;
+  --collar: #c8372d;
+
+  /* Classificações: selos com contorno de tinta, símbolo por cima em --ink (≥ 5,5:1). */
+  --cls-brilliant: #29c5ec;
+  --cls-great: #4fd67a;
+  --cls-best: #4fd67a;
+  --cls-excellent: #a5dc4e;
+  --cls-good: #b9cf93;
+  --cls-book: #e4b878;
+  --cls-forced: #b9cf93;
+  --cls-inaccuracy: #b58cff;
+  --cls-mistake: #ff8a2a;
+  --cls-miss: #ff8fb5;
+  --cls-blunder: #ff4f45;
+
+  /* Mensagens de estado (sempre com texto). O vermelho de texto é mais claro
+     que o do selo, para passar de 4,5:1 até em --surface-2. */
+  --success: var(--cls-best);
+  --danger: #ff8075;
+  /* Variante do coach, seleção e progresso: azul-céu, longe do âmbar. */
+  --info: #6ec6ec;
+  --info-overlay: rgba(110, 198, 236, 0.5);
+  /* Uma série só nos gráficos (magnitude). */
+  --series: #6ec6ec;
+
+  /* Vitória / empate / derrota (barra empilhada do perfil e etiquetas). */
+  --result-win: var(--cls-best);
+  --result-draw: var(--cls-good);
+  --result-loss: var(--danger);
+
+  /* Tipografia: fontes empacotadas na extensão (assets/fonts).
+     Fraunces macia (cara de Cooper Black, anos 20/30) nos títulos e números,
+     Libre Franklin no texto, Limelight só no logo. */
+  --font-brand: 'Limelight', serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-display-axes: 'SOFT' 100, 'WONK' 1;
+  --font-ui: 'Libre Franklin', system-ui, sans-serif;
+  --font-figures: 'Fraunces', Georgia, serif;
+  --font-figures-axes: 'SOFT' 100, 'WONK' 0;
+  --font-figures-features: 'tnum' 1, 'lnum' 1;
+  /* PGN colado e mensagens técnicas: a monoespaçada do sistema (nada a baixar). */
+  --font-system-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --fs-xs: 13px; /* mínimo absoluto */
+  --fs-sm: 14px;
+  --fs-md: 16px; /* texto do coach */
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+  --fs-2xl: 40px; /* números de destaque */
+
+  /* Forma e espaço */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Sombras duras, de cartum: só tabuleiro, botão principal e card do coach. */
+  --shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  --shadow-board: 6px 6px 0 rgba(0, 0, 0, 0.35);
+  /* Personagens: contorno de figurinha e sombra macia embaixo (filtro .sticker). */
+  --sticker-outline: #fff;
+  --sticker-shadow: 0 8px 10px rgba(0, 0, 0, 0.35);
+
+  /* Movimento */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 450ms;
+  --dur-shake: 300ms; /* erro grave: o coach treme */
+  --dur-burst: 600ms; /* brilhante: estrelas */
+  --dur-idle: 1.3s; /* o coach respirando, parado */
+  --stagger: 40ms; /* cards entrando um depois do outro */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1.25);
+
+  /* Tabuleiro: tema Marfim (padrão). Os outros temas trocam estas variáveis.
+     O último lance é âmbar sólido (um tom na casa clara, outro na escura):
+     âmbar translúcido sobre o azul virava cáqui. */
+  --board-light: #f5e6c4;
+  --board-dark: #5f95b5;
+  --board-last-move-light: #ffd866;
+  --board-last-move-dark: #f2b53a;
+  --board-hint: rgba(255, 200, 61, 0.95);
+  /* Casas para onde a peça escolhida pode ir: tinta translúcida, aparece em qualquer casa. */
+  --board-target: rgba(27, 20, 16, 0.32);
+  /* Coordenadas: ≥ 4,5:1 sobre a casa em que estão (com ou sem último lance), em todo tema. */
+  --board-coord-on-light: var(--bg);
+  --board-coord-on-dark: var(--bg);
+  --board-coord-halo: none;
+}
+
+/* Os temas valem em qualquer elemento: a raiz (a escolha da pessoa) e as amostras nas configurações. */
+[data-board='marfim'] {
+  --board-light: #f5e6c4;
+  --board-dark: #5f95b5;
+  --board-last-move-light: #ffd866;
+  --board-last-move-dark: #f2b53a;
+  --board-coord-on-light: var(--bg);
+  --board-coord-on-dark: var(--bg);
+  --board-coord-halo: none;
+}
+
+[data-board='papel'] {
+  --board-light: #f3e0b8;
+  --board-dark: #c48a4c;
+  --board-last-move-light: #ffd866;
+  --board-last-move-dark: #eda636;
+  --board-coord-on-light: var(--bg);
+  --board-coord-on-dark: var(--bg);
+  --board-coord-halo: none;
+}
+
+[data-board='noite'] {
+  --board-light: #d3dee6;
+  --board-dark: #3e6d88;
+  --board-last-move-light: #f6d46e;
+  --board-last-move-dark: #e0a935;
+  --board-coord-on-light: var(--bg);
+  /* Marfim na casa escura; no último lance (âmbar) o contorno de tinta segura a leitura. */
+  --board-coord-on-dark: var(--ivory);
+  --board-coord-halo: 0 0 2px var(--ink), 0 0 1px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --stagger: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
