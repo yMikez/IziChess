@@ -11,8 +11,9 @@ import { dailyQueue, type Exercise } from './exercises';
 
 /** Liga e desliga o número no ícone (chrome.storage, porque o service worker não lê o localStorage). */
 const BADGE_KEY = 'badge';
-const BADGE_COLOR = '#f59e0b';
-const BADGE_TEXT_COLOR = '#1c1917';
+/** As APIs do ícone não leem CSS: estes são --brand e --brand-ink de styles/tokens.css. */
+const BADGE_COLOR = '#ffc83d';
+const BADGE_TEXT_COLOR = '#1b1410';
 const DEFAULT_TITLE = 'Abrir o IziChess';
 
 export function badgeText(count: number): string {

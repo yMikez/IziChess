@@ -13,6 +13,9 @@ import { analysisRecord, analysisStore, gameKey } from '../../lib/storage/analys
 import { syncExercises } from '../../lib/training/sync';
 import { useCoach } from '../coach/useCoach';
 import { CoachAvatar } from '../mascot/CoachAvatar';
+import { Button, LinkButton } from '../ui/Button';
+import { StopIcon, TargetIcon, UserIcon } from '../ui/icons';
+import { PageHeader, ProgressBar } from '../ui/Layout';
 
 interface BatchPageProps {
   onOpenPgn: (pgn: string) => void;
@@ -125,62 +128,49 @@ export function BatchPage({ onOpenPgn, onBack }: BatchPageProps) {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
-      <header className="mb-6 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
-        >
-          ← Voltar
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold text-stone-50">Análise em lote</h1>
-          <p className="text-sm text-stone-400">
-            {items.length === 0
-              ? 'Nenhuma partida na fila.'
-              : `${finished} de ${items.length} partidas${running && remaining !== undefined ? ` · faltam ${formatDuration(remaining)}` : ''}`}
-          </p>
-        </div>
+      <PageHeader
+        title="Análise em lote"
+        onBack={onBack}
+        subtitle={
+          items.length === 0
+            ? 'Nenhuma partida na fila.'
+            : `${finished} de ${items.length} partidas${running && remaining !== undefined ? ` · faltam ${formatDuration(remaining)}` : ''}`
+        }
+      >
         {running && (
-          <button
-            type="button"
-            onClick={stop}
-            className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-rose-400 hover:text-rose-200"
-          >
+          <Button variant="danger" size="sm" icon={StopIcon} onClick={stop}>
             Parar
-          </button>
+          </Button>
         )}
-      </header>
+      </PageHeader>
 
       {items.length > 0 && (
-        <div className="mb-5 flex items-center gap-4 rounded-2xl border border-stone-800 bg-stone-900 p-4">
+        <div className="mb-5 flex items-center gap-4 rounded-card border border-line bg-surface p-4">
           <CoachAvatar coach={coach.id} mood={running ? 'analyzing' : exercises > 0 ? 'celebrate' : 'happy'} size={64} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-stone-200">
+            <p className="text-sm text-fg">
               {running
                 ? 'Deixe esta aba aberta: as partidas são analisadas uma por vez, com o motor completo.'
                 : `Pronto! ${finished} ${finished === 1 ? 'partida analisada' : 'partidas analisadas'}, ${exercises} ${exercises === 1 ? 'exercício' : 'exercícios'} no "Refaça seus erros".`}
             </p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-800" role="progressbar" aria-valuenow={Math.round(fraction * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div className={`h-full transition-[width] ${running ? 'bg-amber-400' : 'bg-emerald-500'}`} style={{ width: `${fraction * 100}%` }} />
-            </div>
+            <ProgressBar className="mt-2" value={fraction} tone={running ? 'info' : 'success'} label="Partidas analisadas" />
             {!running && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {exercises > 0 && (
-                  <a href="#/treino" className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-stone-900 hover:bg-amber-300">
+                  <LinkButton variant="primary" size="sm" href="#/treino" icon={TargetIcon}>
                     Treinar
-                  </a>
+                  </LinkButton>
                 )}
-                <a href="#/perfil" className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:border-stone-500">
+                <LinkButton size="sm" href="#/perfil" icon={UserIcon}>
                   Ver seu perfil
-                </a>
+                </LinkButton>
               </div>
             )}
           </div>
         </div>
       )}
 
-      <ol className="divide-y divide-stone-800 overflow-hidden rounded-2xl border border-stone-800 bg-stone-900">
+      <ol className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
         {items.map((item, index) => (
           <BatchRow
             key={item.id}
@@ -196,54 +186,47 @@ export function BatchPage({ onOpenPgn, onBack }: BatchPageProps) {
 
 function BatchRow({ item, state, onOpen }: { item: BatchItem; state: ItemState; onOpen?: () => void }) {
   let detail: string;
-  let tone = 'text-stone-400';
+  let tone = 'text-subtle';
   switch (state.status) {
     case 'waiting':
       detail = 'Na fila';
-      tone = 'text-stone-500';
+      tone = 'text-subtle';
       break;
     case 'analyzing':
       detail =
         state.phase === 'loading'
           ? 'Preparando…'
           : `${state.phase === 'quick' ? 'Análise rápida' : 'Refinando'} · ${state.done} de ${state.total}`;
-      tone = 'text-amber-300';
+      tone = 'text-info';
       break;
     case 'done':
       detail = `${state.cached ? 'Já estava salva' : 'Analisada'} · ${state.accuracy}${state.exercises ? ` · ${state.exercises} ${state.exercises === 1 ? 'exercício' : 'exercícios'}` : ''}`;
-      tone = 'text-emerald-300';
+      tone = 'text-success';
       break;
     case 'error':
       detail = `Falhou: ${state.message}`;
-      tone = 'text-rose-300';
+      tone = 'text-danger';
       break;
     case 'stopped':
       detail = 'Parada';
-      tone = 'text-stone-500';
+      tone = 'text-subtle';
       break;
   }
   const progress = state.status === 'analyzing' && state.total ? state.done / state.total : undefined;
   const content = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-stone-100">{item.title}</span>
+        <span className="block truncate text-sm text-fg">{item.title}</span>
         <span className={`block truncate text-xs ${tone}`}>{detail}</span>
       </span>
-      {progress !== undefined && (
-        <span className="h-1 w-24 overflow-hidden rounded-full bg-stone-800">
-          <span
-            className={`block h-full ${state.status === 'analyzing' && state.phase === 'deep' ? 'bg-sky-400' : 'bg-amber-400'}`}
-            style={{ width: `${progress * 100}%` }}
-          />
-        </span>
-      )}
+      {progress !== undefined && <ProgressBar className="w-24 shrink-0" value={progress} label={`Progresso: ${item.title}`} />}
     </>
   );
   const canOpen = onOpen && state.status === 'done';
   return (
     <li>
       {canOpen ? (
-        <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-stone-800/70">
+        <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
           {content}
         </button>
       ) : (

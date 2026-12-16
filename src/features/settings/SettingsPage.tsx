@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { saveStrength, savedStrength, STRENGTH_ORDER, STRENGTHS, type AnalysisStrength } from '../../lib/analysis/strength';
 import { normalizeUsername } from '../../lib/chesscom/api';
 import { savedUsername, saveUsername } from '../../lib/chesscom/settings';
@@ -7,8 +7,10 @@ import { database } from '../../lib/storage/db';
 import { badgeEnabled, refreshBadge, setBadgeEnabled } from '../../lib/training/badge';
 import { loadPuzzleProgress } from '../../lib/training/puzzles';
 import { CoachPicker } from '../coach/CoachPicker';
-import { Pocoto } from '../mascot/Pocoto';
 import { downloadText } from '../review/ExportPanel';
+import { Button } from '../ui/Button';
+import { DownloadSimpleIcon, InfoIcon, TrashIcon, UploadSimpleIcon } from '../ui/icons';
+import { Card, PageHeader, StatusText, choiceClass } from '../ui/Layout';
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -17,40 +19,23 @@ interface SettingsPageProps {
 export function SettingsPage({ onBack }: SettingsPageProps) {
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
-      <header className="mb-8 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
-        >
-          ← Voltar
-        </button>
-        <Pocoto mood="neutral" size={48} decorative />
-        <h1 className="text-2xl font-bold text-stone-50">Configurações</h1>
-      </header>
+      <PageHeader title="Configurações" onBack={onBack} />
 
-      <UsernameCard />
-      <CoachPicker />
-      <StrengthCard />
-      <BadgeCard />
-      <DataCard />
+      <div className="space-y-6">
+        <UsernameCard />
+        <CoachPicker />
+        <StrengthCard />
+        <BadgeCard />
+        <DataCard />
+      </div>
 
-      <footer className="mt-8 text-center text-sm text-stone-400">
-        <a href="#/sobre" className="hover:text-stone-200">
+      <footer className="mt-8 flex justify-center">
+        <a href="#/sobre" className="inline-flex min-h-9 items-center gap-2 rounded-chip px-3 text-sm text-subtle hover:text-fg">
+          <InfoIcon aria-hidden />
           Sobre o IziChess, créditos e privacidade
         </a>
       </footer>
     </div>
-  );
-}
-
-function Card({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <section className="mb-6 rounded-2xl border border-stone-800 bg-stone-900 p-6">
-      <h2 className="mb-1 text-lg font-semibold text-stone-50">{title}</h2>
-      {description && <p className="mb-4 text-sm text-stone-400">{description}</p>}
-      {children}
-    </section>
   );
 }
 
@@ -92,7 +77,7 @@ function UsernameCard() {
       >
         <input
           aria-label="Usuário do chess.com"
-          className="min-w-0 flex-1 rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-stone-100 placeholder:text-stone-500"
+          className="min-h-10 min-w-0 flex-1 rounded-chip border border-line bg-surface-2 px-3 text-md text-fg placeholder:text-subtle"
           placeholder="seu usuário do chess.com"
           autoComplete="off"
           spellCheck={false}
@@ -102,27 +87,19 @@ function UsernameCard() {
             setMessage(null);
           }}
         />
-        <button
-          type="submit"
-          disabled={!input.trim() || input.trim().toLowerCase() === saved}
-          className="rounded-lg bg-amber-400 px-5 py-2 font-semibold text-stone-900 hover:bg-amber-300 disabled:opacity-40"
-        >
+        <Button type="submit" variant="primary" disabled={!input.trim() || input.trim().toLowerCase() === saved}>
           Salvar
-        </button>
+        </Button>
         {saved && (
-          <button
-            type="button"
-            onClick={forget}
-            className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-300 hover:border-stone-500"
-          >
+          <Button variant="ghost" onClick={forget}>
             Esquecer
-          </button>
+          </Button>
         )}
       </form>
       {message && (
-        <p role="status" className={`mt-2 text-sm ${message.ok ? 'text-emerald-300' : 'text-rose-300'}`}>
-          {message.text}
-        </p>
+        <div className="mt-2">
+          <StatusText ok={message.ok}>{message.text}</StatusText>
+        </div>
       )}
     </Card>
   );
@@ -140,7 +117,7 @@ function StrengthCard() {
       title="Força da análise"
       description='Quanto o Stockfish pensa em cada posição. Vale para as próximas análises; na revisão, "Analisar mais fundo" refaz uma partida na força profunda.'
     >
-      <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Força da análise">
+      <div className="grid gap-3 half:grid-cols-3" role="radiogroup" aria-label="Força da análise">
         {STRENGTH_ORDER.map((id) => {
           const option = STRENGTHS[id];
           const selected = strength === id;
@@ -151,12 +128,10 @@ function StrengthCard() {
               role="radio"
               aria-checked={selected}
               onClick={() => choose(id)}
-              className={`flex flex-col justify-start rounded-xl border p-4 text-left transition-colors ${
-                selected ? 'border-amber-400 bg-amber-400/10' : 'border-stone-800 hover:border-stone-600 hover:bg-stone-800/50'
-              }`}
+              className={choiceClass(selected, 'flex flex-col justify-start text-left')}
             >
-              <span className="block font-semibold text-stone-50">{option.label}</span>
-              <span className="mt-1 block text-xs leading-snug text-stone-400">{option.description}</span>
+              <span className="block text-md font-semibold text-fg">{option.label}</span>
+              <span className="mt-1 block text-sm leading-snug text-muted">{option.description}</span>
             </button>
           );
         })}
@@ -173,10 +148,10 @@ function BadgeCard() {
 
   return (
     <Card title="Lembrete no ícone">
-      <label className="flex cursor-pointer items-start gap-3 text-sm text-stone-300">
+      <label className="flex cursor-pointer items-start gap-3 text-md text-muted">
         <input
           type="checkbox"
-          className="mt-0.5 size-4 accent-amber-400"
+          className="mt-1 size-4 accent-fg"
           checked={enabled ?? true}
           disabled={enabled === null}
           onChange={(event) => {
@@ -187,7 +162,7 @@ function BadgeCard() {
         />
         <span>
           Mostrar no ícone do IziChess quantos exercícios tem o treino do dia.
-          <span className="block text-xs text-stone-400">O número se atualiza sozinho de meia em meia hora.</span>
+          <span className="mt-0.5 block text-sm text-subtle">O número se atualiza sozinho de meia em meia hora.</span>
         </span>
       </label>
     </Card>
@@ -268,7 +243,7 @@ function DataCard() {
       title="Seus dados"
       description="Tudo fica só neste computador. Faça um backup de vez em quando: se reinstalar a extensão ou trocar de PC, é só importar."
     >
-      <p className="mb-4 text-sm text-stone-300">
+      <p className="mb-4 text-sm text-muted">
         {stats
           ? [
               plural(stats.analyses, 'partida analisada', 'partidas analisadas'),
@@ -281,22 +256,12 @@ function DataCard() {
           : 'Contando…'}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void exportBackup()}
-          className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-stone-500 disabled:opacity-40"
-        >
+        <Button icon={DownloadSimpleIcon} disabled={busy} onClick={() => void exportBackup()}>
           Exportar backup
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
-          className="rounded-lg border border-stone-700 px-4 py-2 text-sm text-stone-200 hover:border-stone-500 disabled:opacity-40"
-        >
+        </Button>
+        <Button icon={UploadSimpleIcon} disabled={busy} onClick={() => fileInput.current?.click()}>
           Importar backup
-        </button>
+        </Button>
         <input
           ref={fileInput}
           type="file"
@@ -310,42 +275,26 @@ function DataCard() {
           }}
         />
         {!confirming ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setConfirming(true)}
-            className="ml-auto rounded-lg border border-rose-900 px-4 py-2 text-sm text-rose-300 hover:border-rose-700 disabled:opacity-40"
-          >
+          <Button variant="danger" icon={TrashIcon} className="ml-auto" disabled={busy} onClick={() => setConfirming(true)}>
             Apagar tudo…
-          </button>
+          </Button>
         ) : (
-          <span className="ml-auto flex items-center gap-2 text-sm text-stone-300">
+          <span className="ml-auto flex flex-wrap items-center gap-2 text-sm text-muted">
             Apagar análises, exercícios e progresso?
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void clearAll()}
-              className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-500 disabled:opacity-40"
-            >
+            <Button variant="danger-solid" size="sm" disabled={busy} onClick={() => void clearAll()}>
               Apagar
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="rounded-lg border border-stone-700 px-3 py-1.5 text-stone-300 hover:border-stone-500"
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
               Cancelar
-            </button>
+            </Button>
           </span>
         )}
       </div>
-      <p className="mt-2 text-xs text-stone-400">
-        Importar junta o backup ao que já está aqui, sem apagar nada mais novo.
-      </p>
+      <p className="mt-3 text-sm text-subtle">Importar junta o backup ao que já está aqui, sem apagar nada mais novo.</p>
       {message && (
-        <p role="status" className={`mt-3 text-sm ${message.ok ? 'text-emerald-300' : 'text-rose-300'}`}>
-          {message.text}
-        </p>
+        <div className="mt-3">
+          <StatusText ok={message.ok}>{message.text}</StatusText>
+        </div>
       )}
     </Card>
   );

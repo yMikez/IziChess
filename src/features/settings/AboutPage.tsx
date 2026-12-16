@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { browser } from 'wxt/browser';
-import { Pocoto } from '../mascot/Pocoto';
+import { ArrowLeftIcon, ArrowRightIcon, ArrowSquareOutIcon } from '../ui/icons';
+import { PageHeader } from '../ui/Layout';
 
 interface AboutPageProps {
   onBack: () => void;
@@ -45,6 +46,18 @@ const CREDITS: Credit[] = [
     license: 'MIT',
   },
   {
+    name: 'Phosphor Icons',
+    href: 'https://phosphoricons.com',
+    what: 'Os ícones da interface.',
+    license: 'MIT',
+  },
+  {
+    name: 'Limelight, Libre Franklin e JetBrains Mono',
+    href: 'https://fonts.google.com',
+    what: 'As fontes: o título, o texto e os números. Vêm dentro da extensão, sem baixar nada da internet.',
+    license: 'SIL Open Font License 1.1 (textos em fonts/ dentro da extensão)',
+  },
+  {
     name: 'React, Tailwind CSS e WXT',
     href: 'https://wxt.dev',
     what: 'A interface e a estrutura da extensão.',
@@ -52,12 +65,19 @@ const CREDITS: Credit[] = [
   },
 ];
 
-const SHORTCUTS: Array<[string, string]> = [
-  ['← →', 'lance anterior / próximo'],
-  ['Home / End', 'começo / fim da partida'],
-  ['M', 'próximo momento-chave'],
-  ['F', 'virar o tabuleiro'],
-  ['Esc', 'sair da variante do coach'],
+const SHORTCUTS: Array<[ReactNode, string, string]> = [
+  [
+    <>
+      <ArrowLeftIcon size={14} aria-label="Seta para a esquerda" />
+      <ArrowRightIcon size={14} aria-label="Seta para a direita" />
+    </>,
+    'setas',
+    'lance anterior / próximo',
+  ],
+  ['Home / End', 'home-end', 'começo / fim da partida'],
+  ['M', 'm', 'próximo momento-chave'],
+  ['F', 'f', 'virar o tabuleiro'],
+  ['Esc', 'esc', 'sair da variante do coach'],
 ];
 
 function version(): string | undefined {
@@ -72,76 +92,82 @@ export function AboutPage({ onBack }: AboutPageProps) {
   const current = version();
   return (
     <div className="mx-auto max-w-3xl px-6 py-10">
-      <header className="mb-8 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
-        >
-          ← Voltar
-        </button>
-        <Pocoto mood="happy" size={56} decorative />
-        <div>
-          <h1 className="text-2xl font-bold text-stone-50">IziChess{current && <span className="ml-2 text-base font-normal text-stone-400">{current}</span>}</h1>
-          <p className="text-sm text-stone-400">Revise suas partidas do chess.com com o Stockfish e aprenda com cada lance.</p>
-        </div>
-      </header>
+      <PageHeader
+        title={
+          <>
+            IziChess{current && <span className="ml-2 font-num text-md text-subtle">{current}</span>}
+          </>
+        }
+        subtitle="Revise suas partidas do chess.com com o Stockfish e aprenda com cada lance."
+        onBack={onBack}
+      />
 
-      <Section title="Privacidade">
-        <ul className="list-disc space-y-1.5 pl-5">
-          <li>Tudo fica neste computador: análises, exercícios, progresso e preferências. Não existe servidor do IziChess.</li>
-          <li>O Stockfish roda aqui mesmo, no seu processador.</li>
-          <li>
-            A extensão só fala com o chess.com: o arquivo público de partidas terminadas (api.chess.com) e o botão na página
-            de uma partida (www.chess.com).
-          </li>
-          <li>O backup é um arquivo que fica com você; ele só sai do computador se você levar.</li>
-        </ul>
-      </Section>
-
-      <Section title="Jogo limpo">
-        <p>
-          O IziChess só analisa partidas terminadas. O botão no chess.com não lê nada da página: só pega o número da partida no
-          endereço. A análise só abre partidas que já estão no arquivo público do chess.com, que só tem partidas terminadas.
-          Durante uma partida em andamento, o IziChess não mostra nada.
-        </p>
-      </Section>
-
-      <Section title="Atalhos na revisão">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-          {SHORTCUTS.map(([keys, action]) => (
-            <div key={keys} className="contents">
-              <dt>
-                <kbd className="rounded border border-stone-700 bg-stone-800 px-1.5 py-0.5 font-mono text-xs text-stone-200">{keys}</kbd>
-              </dt>
-              <dd>{action}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
-      <Section title="Créditos e licenças">
-        <ul className="space-y-3">
-          {CREDITS.map((credit) => (
-            <li key={credit.name}>
-              <a href={credit.href} target="_blank" rel="noreferrer" className="font-medium text-amber-300 hover:underline">
-                {credit.name}
-              </a>
-              <span className="text-stone-400"> · {credit.license}</span>
-              <span className="block text-stone-400">{credit.what}</span>
+      <div className="rounded-card border border-line bg-surface px-6 text-md leading-relaxed text-muted">
+        <Section title="Privacidade">
+          <ul className="list-disc space-y-1.5 pl-5">
+            <li>Tudo fica neste computador: análises, exercícios, progresso e preferências. Não existe servidor do IziChess.</li>
+            <li>O Stockfish roda aqui mesmo, no seu processador.</li>
+            <li>
+              A extensão só fala com o chess.com: o arquivo público de partidas terminadas (api.chess.com) e o botão na página
+              de uma partida (www.chess.com).
             </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-stone-400">O Pocotó, os coaches e o resto do código são do IziChess.</p>
-      </Section>
+            <li>O backup é um arquivo que fica com você; ele só sai do computador se você levar.</li>
+          </ul>
+        </Section>
+
+        <Section title="Jogo limpo">
+          <p>
+            O IziChess só analisa partidas terminadas. O botão no chess.com não lê nada da página: só pega o número da partida no
+            endereço. A análise só abre partidas que já estão no arquivo público do chess.com, que só tem partidas terminadas.
+            Durante uma partida em andamento, o IziChess não mostra nada.
+          </p>
+        </Section>
+
+        <Section title="Atalhos na revisão">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            {SHORTCUTS.map(([keys, id, action]) => (
+              <div key={id} className="contents">
+                <dt>
+                  <kbd className="inline-flex items-center gap-1 rounded-chip border border-line bg-surface-2 px-1.5 py-0.5 font-num text-sm text-fg">
+                    {keys}
+                  </kbd>
+                </dt>
+                <dd>{action}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        <Section title="Créditos e licenças">
+          <ul className="space-y-3">
+            {CREDITS.map((credit) => (
+              <li key={credit.name}>
+                <a
+                  href={credit.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-fg underline decoration-subtle underline-offset-2 hover:decoration-fg"
+                >
+                  {credit.name}
+                  <ArrowSquareOutIcon size={14} aria-hidden />
+                </a>
+                <span className="text-subtle"> · {credit.license}</span>
+                <span className="block text-subtle">{credit.what}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-subtle">O Pocotó, o elenco de peças, os coaches e o resto do código são do IziChess.</p>
+        </Section>
+      </div>
     </div>
   );
 }
 
+/** Seções separadas por linha, dentro de um cartão só. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-6 rounded-2xl border border-stone-800 bg-stone-900 p-6 text-sm leading-relaxed text-stone-300">
-      <h2 className="mb-3 text-lg font-semibold text-stone-50">{title}</h2>
+    <section className="border-t border-line py-6 first:border-t-0">
+      <h2 className="mb-3 text-lg font-extrabold text-fg">{title}</h2>
       {children}
     </section>
   );

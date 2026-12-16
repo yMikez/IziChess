@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Chessboard } from 'react-chessboard';
 import type { GameReview, MoveReview } from '../../lib/analysis/types';
+import { formatBarScore } from '../../lib/eval/score';
 import { CLASSIFICATIONS } from './classification';
 
 interface BoardPanelProps {
@@ -11,9 +12,9 @@ interface BoardPanelProps {
   variant?: { fen: string; lastMove?: string };
 }
 
-const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.32)' };
-const VARIANT_MOVE_STYLE: CSSProperties = { backgroundColor: 'rgba(56, 189, 248, 0.38)' };
-const BEST_MOVE_ARROW = '#0aac23';
+const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--board-last-move)' };
+const VARIANT_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--info-overlay)' };
+const BEST_MOVE_ARROW = 'var(--cls-best)';
 /** Lances bons o bastante para não mostrar "o melhor era". */
 const NO_HINT = new Set(['brilliant', 'great', 'best', 'excellent', 'book', 'forced']);
 
@@ -41,8 +42,8 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
     <div className="flex gap-3">
       <EvalBar review={review} ply={ply} orientation={orientation} />
       <div
-        className={`aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-lg shadow-2xl shadow-black/40 ${
-          variant ? 'ring-2 ring-sky-400/70' : ''
+        className={`aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-chip ${
+          variant ? 'ring-2 ring-info/70' : ''
         }`}
       >
         <Chessboard
@@ -54,8 +55,8 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
             allowDrawingArrows: false,
             arrows,
             animationDurationInMs: 160,
-            lightSquareStyle: { backgroundColor: '#ecd9b0' },
-            darkSquareStyle: { backgroundColor: '#a9805a' },
+            lightSquareStyle: { backgroundColor: 'var(--board-light)' },
+            darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
             squareRenderer: ({ square, children }) => (
               <div className="relative size-full" style={squareStyles[square]}>
                 {children}
@@ -73,7 +74,7 @@ function SquareBadge({ move }: { move: MoveReview }) {
   const style = CLASSIFICATIONS[move.classification];
   return (
     <span
-      className="pointer-events-none absolute -top-1 -right-1 z-10 flex size-[38%] max-h-7 max-w-7 items-center justify-center rounded-full text-[clamp(9px,1.4vw,13px)] font-bold text-white shadow-md ring-2 ring-stone-900"
+      className="pointer-events-none absolute -top-1 -right-1 z-10 flex size-[38%] max-h-7 max-w-7 items-center justify-center rounded-full font-num text-xs font-semibold text-ink ring-2 ring-ink"
       style={{ backgroundColor: style.color }}
       title={style.label}
     >
@@ -87,25 +88,25 @@ function EvalBar({ review, ply, orientation }: BoardPanelProps) {
   const evaluation = review.evals[ply];
   const whiteWin = evaluation?.whiteWin ?? 50;
   const whiteOnTop = orientation === 'black';
-  const whiteShare = `${whiteWin}%`;
+  const whiteShare = whiteWin / 100;
   // O número fica dentro da parte de quem está melhor, na ponta dela.
   const inWhite = whiteWin >= 50;
   const atTop = inWhite === whiteOnTop;
-  const labelClass = `${atTop ? 'top-1' : 'bottom-1'} ${inWhite ? 'text-stone-800' : 'text-stone-100'}`;
+  const labelClass = `${atTop ? 'top-1' : 'bottom-1'} ${inWhite ? 'text-ink' : 'text-fg'}`;
 
   return (
     <div
-      className="relative w-6 shrink-0 overflow-hidden rounded-md bg-stone-700"
+      className="relative w-9 shrink-0 overflow-hidden rounded-chip bg-line"
       role="img"
       aria-label={evaluation ? `Avaliação ${evaluation.scoreText}` : 'Avaliação pendente'}
     >
       <div
-        className="absolute inset-x-0 bg-stone-100 transition-[height] duration-300"
-        style={{ height: whiteShare, [whiteOnTop ? 'top' : 'bottom']: 0 }}
+        className={`absolute inset-0 bg-ivory transition-transform duration-(--dur-slow) ease-(--ease-spring) ${whiteOnTop ? 'origin-top' : 'origin-bottom'}`}
+        style={{ transform: `scaleY(${whiteShare})` }}
       />
       {evaluation && (
-        <span className={`absolute inset-x-0 text-center text-[10px] font-semibold ${labelClass}`}>
-          {evaluation.scoreText.replace(/^\+/, '')}
+        <span className={`absolute inset-x-0 text-center font-num text-xs font-semibold ${labelClass}`}>
+          {formatBarScore(evaluation.scoreText)}
         </span>
       )}
     </div>

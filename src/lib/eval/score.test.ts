@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatScore, whiteWinPercent, winPercent } from './score';
+import { formatBarScore, formatScore, whiteWinPercent, winPercent } from './score';
 
 describe('winPercent', () => {
   it('é 50% com a posição igual', () => {
@@ -48,5 +48,28 @@ describe('formatScore', () => {
     expect(formatScore({ kind: 'mate', value: 3 }, 'b')).toBe('-M3');
     expect(formatScore({ kind: 'mate', value: -2 }, 'b')).toBe('M2');
     expect(formatScore({ kind: 'mate', value: 0 }, 'w')).toBe('#');
+  });
+});
+
+describe('formatBarScore', () => {
+  it('encurta peões para uma casa decimal, sem o sinal de mais', () => {
+    expect(formatBarScore('+0.14')).toBe('0.1');
+    expect(formatBarScore('-0.14')).toBe('-0.1');
+    expect(formatBarScore('+0.19')).toBe('0.2');
+    expect(formatBarScore('-0.04')).toBe('0.0');
+    expect(formatBarScore('0.00')).toBe('0.0');
+  });
+
+  it('a partir de 10 peões, só a parte inteira', () => {
+    expect(formatBarScore('+12.35')).toBe('12');
+    expect(formatBarScore('-10.80')).toBe('-10');
+  });
+
+  it('deixa mate e resultado como estão', () => {
+    expect(formatBarScore('M3')).toBe('M3');
+    expect(formatBarScore('-M12')).toBe('-M12');
+    expect(formatBarScore('#')).toBe('#');
+    expect(formatBarScore('1-0')).toBe('1-0');
+    expect(formatBarScore('½-½')).toBe('½-½');
   });
 });

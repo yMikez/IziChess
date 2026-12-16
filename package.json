@@ -18,6 +18,7 @@
     "icons": "jiti scripts/make-icons.ts"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "chess.js": "^1.4.0",
     "react": "^19.3.1",
     "react-chessboard": "^5.12.4",
@@ -32,6 +33,7 @@
     "fake-indexeddb": "^6.2.9",
     "jiti": "^2.7.0",
     "puppeteer": "^26.2.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",

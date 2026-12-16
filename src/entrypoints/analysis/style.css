@@ -1,52 +1,136 @@
 @import 'tailwindcss';
+@import '../../styles/tokens.css';
+@import '../../styles/fonts.css';
 
-@theme {
-  --font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+/*
+ * O Tailwind só conhece os tokens: a paleta, as fontes, os tamanhos, os cantos
+ * e as sombras padrão saem, e entram apelidos que apontam para tokens.css.
+ * Uma classe que não existe aqui (stone-500, text-[11px]...) não gera CSS.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-ink: var(--ink);
+  --color-ivory: var(--ivory);
+  --color-slate: var(--slate);
+  --color-collar: var(--collar);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-series: var(--series);
+  --color-win: var(--result-win);
+  --color-draw: var(--result-draw);
+  --color-loss: var(--result-loss);
+  --color-cls-brilliant: var(--cls-brilliant);
+  --color-cls-great: var(--cls-great);
+  --color-cls-best: var(--cls-best);
+  --color-cls-excellent: var(--cls-excellent);
+  --color-cls-good: var(--cls-good);
+  --color-cls-book: var(--cls-book);
+  --color-cls-forced: var(--cls-forced);
+  --color-cls-inaccuracy: var(--cls-inaccuracy);
+  --color-cls-mistake: var(--cls-mistake);
+  --color-cls-miss: var(--cls-miss);
+  --color-cls-blunder: var(--cls-blunder);
+
+  --font-*: initial;
+  --font-sans: var(--font-ui);
+  --font-title: var(--font-display);
+  --font-num: var(--font-mono);
+
+  --text-*: initial;
+  --text-xs: var(--fs-xs);
+  --text-xs--line-height: 1.4;
+  --text-sm: var(--fs-sm);
+  --text-sm--line-height: 1.45;
+  --text-md: var(--fs-md);
+  --text-md--line-height: 1.5;
+  --text-lg: var(--fs-lg);
+  --text-lg--line-height: 1.3;
+  --text-xl: var(--fs-xl);
+  --text-xl--line-height: 1.15;
+  --text-2xl: var(--fs-2xl);
+  --text-2xl--line-height: 1.05;
+
+  --radius-*: initial;
+  --radius-chip: var(--radius-sm);
+  --radius-card: var(--radius-md);
+  --radius-panel: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-cartoon: var(--shadow-hard);
+  --shadow-tabuleiro: var(--shadow-board);
+
+  --ease-*: initial;
+
+  /* compact < 760 px · half 760–1099 px · full ≥ 1100 px */
+  --breakpoint-*: initial;
+  --breakpoint-half: 760px;
+  --breakpoint-full: 1100px;
 }
 
-html {
-  color-scheme: dark;
-}
-
-body {
-  @apply bg-stone-950 text-stone-200 antialiased;
-}
-
-/* Movimentos do Pocotó: leves, e nenhum para quem pede menos animação. */
-@keyframes pocoto-bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0);
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--bg);
   }
-  50% {
-    transform: translateY(-3px) rotate(-3deg);
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--brand);
+    color: var(--brand-ink);
   }
 }
 
-@keyframes pocoto-hop {
-  0%,
-  100% {
-    transform: translateY(0);
+@layer components {
+  /* Contorno branco de figurinha nos personagens: no CSS, não na imagem. */
+  .sticker {
+    filter: drop-shadow(3px 0 0 var(--sticker-outline)) drop-shadow(-3px 0 0 var(--sticker-outline))
+      drop-shadow(0 3px 0 var(--sticker-outline)) drop-shadow(0 -3px 0 var(--sticker-outline))
+      drop-shadow(var(--sticker-shadow));
   }
-  30% {
-    transform: translateY(-6px);
+
+  /* Botão pressionado afunda um pouco. */
+  .press {
+    transition-property: transform, translate, background-color, border-color, color;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
   }
-  55% {
-    transform: translateY(0);
+  .press:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  /* Números: precisão, avaliação, lances. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 }
 
-.pocoto-bob {
-  animation: pocoto-bob 1.6s ease-in-out infinite;
-}
-
-.pocoto-hop {
-  animation: pocoto-hop 0.9s ease-out 2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pocoto-bob,
-  .pocoto-hop {
-    animation: none;
-  }
+/* As peças deslizam até a casa e quicam no fim. */
+[data-piece] {
+  transition-timing-function: var(--ease-spring) !important;
 }

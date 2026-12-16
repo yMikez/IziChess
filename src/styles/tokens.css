@@ -1,0 +1,128 @@
+/*
+ * Tokens do IziChess: a única fonte de cores, fontes, tamanhos, formas e
+ * movimento. O resto do código usa só estas variáveis (direto ou pelas
+ * classes do Tailwind, que apontam para cá em style.css).
+ * Guia: "Cartum dos anos 30 encontra painel de análise".
+ */
+:root {
+  /* Fundo e superfícies */
+  --bg: #1e2a30;
+  --surface: #243239;
+  --surface-2: #2c3c44;
+  --border: #3a4c55;
+
+  /* Texto. Nada mais apagado que --text-subtle (contraste ~6:1). */
+  --text: #f4e7cc;
+  --text-muted: #c9d3d8;
+  --text-subtle: #9db7c4;
+
+  /* Marca: âmbar só para marca, botão principal e foco. */
+  --brand: #ffc83d;
+  --brand-ink: #1b1410;
+  --ink: #1b1410;
+
+  /* Personagens */
+  --ivory: #f4e7cc;
+  --slate: #4c6b7a;
+  --collar: #c8372d;
+
+  /* Classificações: cor sempre junto do símbolo; texto por cima em --ink. */
+  --cls-brilliant: #5cc8e0;
+  --cls-great: #7bd88f;
+  --cls-best: #7bd88f;
+  --cls-excellent: #a8d89a;
+  --cls-good: #b7c4b0;
+  --cls-book: #d9cbb0;
+  --cls-forced: #b7c4b0;
+  --cls-inaccuracy: #c3a8ec;
+  --cls-mistake: #ff9f43;
+  --cls-miss: #e0a458;
+  --cls-blunder: #ff6b5e;
+
+  /* Mensagens de estado (sempre com texto): reusam as classificações. */
+  --success: var(--cls-best);
+  --danger: var(--cls-blunder);
+  /* Variante do coach, seleção e progresso: um azul-ardósia claro, longe do âmbar. */
+  --info: #8fc3d9;
+  --info-overlay: rgba(143, 195, 217, 0.45);
+  /* Uma série só nos gráficos (magnitude). */
+  --series: #8fc3d9;
+
+  /* Vitória / empate / derrota (barra empilhada do perfil e etiquetas). */
+  --result-win: var(--cls-best);
+  --result-draw: var(--cls-good);
+  --result-loss: var(--cls-blunder);
+
+  /* Tipografia: fontes empacotadas na extensão (assets/fonts). */
+  --font-display: 'Limelight', serif;
+  --font-ui: 'Libre Franklin', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --fs-xs: 13px; /* mínimo absoluto */
+  --fs-sm: 14px;
+  --fs-md: 16px; /* texto do coach */
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+  --fs-2xl: 40px; /* números de destaque */
+
+  /* Forma e espaço */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Sombras duras, de cartum: só tabuleiro, botão principal e card do coach. */
+  --shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  --shadow-board: 6px 6px 0 rgba(0, 0, 0, 0.35);
+  /* Personagens: contorno de figurinha e sombra macia embaixo (filtro .sticker). */
+  --sticker-outline: #fff;
+  --sticker-shadow: 0 8px 10px rgba(0, 0, 0, 0.35);
+
+  /* Movimento */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 450ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1.25);
+
+  /* Tabuleiro: tema Marfim (padrão). Os outros temas trocam estas variáveis. */
+  --board-light: #f4eee2;
+  --board-dark: #8fa6b5;
+  --board-last-move: rgba(255, 200, 61, 0.45);
+  --board-hint: rgba(255, 200, 61, 0.95);
+  /* Coordenadas: legíveis sobre cada casa (≥ 4,5:1 na casa clara). */
+  --board-coord-on-light: var(--slate);
+  --board-coord-on-dark: var(--bg);
+}
+
+:root[data-board='papel'] {
+  --board-light: #efe3c8;
+  --board-dark: #b89a6e;
+  --board-last-move: rgba(255, 200, 61, 0.45);
+  --board-coord-on-light: var(--slate);
+  --board-coord-on-dark: var(--bg);
+}
+
+:root[data-board='noite'] {
+  --board-light: #c9d3d8;
+  --board-dark: #4c6b7a;
+  --board-last-move: rgba(255, 200, 61, 0.5);
+  --board-coord-on-light: var(--slate);
+  --board-coord-on-dark: var(--ivory);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

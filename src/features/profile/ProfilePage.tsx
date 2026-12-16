@@ -15,8 +15,12 @@ import { saveWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES, THEME_FOR_MISTAKE, weakThemes } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
 import { CoachAvatar } from '../mascot/CoachAvatar';
+import { Button, LinkButton } from '../ui/Button';
+import { HouseIcon, PuzzlePieceIcon, TargetIcon } from '../ui/icons';
+import { Card, PageHeader } from '../ui/Layout';
 import { AccuracyTrend } from './AccuracyTrend';
-import { formatDate, formatPercent, RESULT_LABELS, recordText } from './format';
+import { formatDate, formatPercent, RESULT_LABELS } from './format';
+import { RecordBar } from './RecordBar';
 
 interface ProfilePageProps {
   onOpenPgn: (pgn: string) => void;
@@ -43,8 +47,6 @@ declare global {
   }
 }
 
-/** Barra fina 0–100 (ou fração do maior valor), a mesma cor para tudo: só magnitude. */
-const BAR = '#338ced';
 const OPENINGS_SHOWN = 8;
 
 /** Padrões entre as partidas analisadas de quem treina. */
@@ -89,23 +91,15 @@ export function ProfilePage({ onOpenPgn, onBack }: ProfilePageProps) {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
-      <header className="mb-6 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
-        >
-          ← Voltar
-        </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold text-stone-50">Seu perfil</h1>
-          <p className="text-sm text-stone-400">
-            {state.status === 'ready'
-              ? `${state.username} · ${state.profile.games.length} ${state.profile.games.length === 1 ? 'partida analisada' : 'partidas analisadas'}`
-              : 'Padrões das suas partidas analisadas'}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Seu perfil"
+        onBack={onBack}
+        subtitle={
+          state.status === 'ready'
+            ? `${state.username} · ${state.profile.games.length} ${state.profile.games.length === 1 ? 'partida analisada' : 'partidas analisadas'}`
+            : 'Padrões das suas partidas analisadas'
+        }
+      />
 
       {state.status === 'no-user' && (
         <Notice coach={coach.id} mood="thinking">
@@ -139,12 +133,12 @@ export function ProfilePage({ onOpenPgn, onBack }: ProfilePageProps) {
 
 function Notice({ coach, mood, children }: { coach: Parameters<typeof CoachAvatar>[0]['coach']; mood: Parameters<typeof CoachAvatar>[0]['mood']; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-stone-800 bg-stone-900 p-5">
+    <div className="flex items-center gap-4 rounded-card border border-line bg-surface p-5">
       <CoachAvatar coach={coach} mood={mood} size={64} decorative />
-      <p className="min-w-0 flex-1 text-sm text-stone-200">{children}</p>
-      <a href="#/" className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:border-stone-500">
+      <p className="min-w-0 flex-1 text-md text-fg">{children}</p>
+      <LinkButton href="#/" size="sm" icon={HouseIcon}>
         Início
-      </a>
+      </LinkButton>
     </div>
   );
 }
@@ -167,42 +161,41 @@ function ProfileView({
 
   return (
     <div className="space-y-5">
-      <section className="flex items-start gap-4 rounded-2xl border border-amber-400/30 bg-stone-900 p-5">
+      <section className="flex items-start gap-4 rounded-card border border-line bg-surface p-5">
         <CoachAvatar coach={coachId} mood={highlights.length ? 'thinking' : 'happy'} size={72} decorative />
-        <div className="min-w-0 flex-1 space-y-2 text-sm text-stone-200">
+        <div className="min-w-0 flex-1 space-y-2 text-md text-fg">
           {highlights.length ? (
             highlights.map((item) => <p key={item.kind}>{item.text}</p>)
           ) : (
             <p>Nada se repete o bastante para virar padrão. Com mais partidas analisadas, o retrato fica mais fiel.</p>
           )}
-          {habitText && <p className="text-amber-200">{habitText}</p>}
+          {habitText && <p className="border-l-2 border-line pl-3 text-muted">{habitText}</p>}
           {profile.games.length < MIN_GAMES * 3 && highlights.length > 0 && (
-            <p className="text-stone-400">
+            <p className="text-sm text-subtle">
               Com {profile.games.length} {profile.games.length === 1 ? 'partida' : 'partidas'} isto ainda é um rascunho:
               analise mais em lote para confirmar.
             </p>
           )}
           <div className="flex flex-wrap gap-2 pt-1">
             {totalMistakes > 0 && (
-              <a href="#/treino" className="rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-semibold text-stone-900 hover:bg-amber-300">
+              <LinkButton variant="primary" size="sm" href="#/treino" icon={TargetIcon}>
                 Treino do dia
-              </a>
+              </LinkButton>
             )}
             {habit && (
-              <a
-                href={`#/temas/${THEME_FOR_MISTAKE[habit]}`}
-                className="rounded-lg border border-amber-400/50 px-3 py-1.5 text-sm text-amber-200 hover:border-amber-300"
-              >
+              <LinkButton size="sm" href={`#/temas/${THEME_FOR_MISTAKE[habit]}`} icon={PuzzlePieceIcon}>
                 Problemas de {PUZZLE_THEMES[THEME_FOR_MISTAKE[habit]].label.toLowerCase()}
-              </a>
+              </LinkButton>
             )}
           </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 half:grid-cols-4">
         <Tile label="Partidas" value={String(overall.games)} />
-        <Tile label="Placar" value={recordText(overall.record)} detail={`${formatPercent(overall.score)} dos pontos`} />
+        <Tile label="Placar" value={formatPercent(overall.score)} detail="dos pontos">
+          <RecordBar record={overall.record} />
+        </Tile>
         <Tile label="Precisão média" value={formatPercent(overall.accuracy)} />
         <Tile
           label="Erros por partida"
@@ -213,7 +206,7 @@ function ProfileView({
 
       <TrendCard games={profile.games} onOpen={onOpen} />
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 half:grid-cols-2">
         <Card title="Precisão por fase">
           <ul className="space-y-3">
             {(Object.keys(PHASE_LABELS) as GamePhase[]).map((phase) => {
@@ -221,10 +214,10 @@ function ProfileView({
               return (
                 <li key={phase}>
                   <div className="mb-1 flex items-baseline justify-between text-sm">
-                    <span className="text-stone-200">{PHASE_LABELS[phase]}</span>
-                    <span className="text-stone-300 tabular-nums">
+                    <span className="text-fg">{PHASE_LABELS[phase]}</span>
+                    <span className="font-num text-muted">
                       {formatPercent(item.accuracy)}
-                      <span className="ml-2 text-xs text-stone-500">
+                      <span className="ml-2 font-sans text-xs text-subtle">
                         {item.games} {item.games === 1 ? 'partida' : 'partidas'} · {item.mistakes}{' '}
                         {item.mistakes === 1 ? 'erro' : 'erros'}
                       </span>
@@ -239,25 +232,25 @@ function ProfileView({
 
         <Card title="Erros que mais se repetem">
           {profile.mistakes.length === 0 ? (
-            <p className="text-sm text-stone-400">Nenhum erro, erro grave ou chance perdida. Bonito!</p>
+            <p className="text-sm text-subtle">Nenhum erro, erro grave ou chance perdida. Bonito!</p>
           ) : (
             <ul className="space-y-3">
               {profile.mistakes.slice(0, 6).map((item) => (
                 <li key={item.kind}>
                   <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                    <span className="min-w-0 flex-1 text-stone-200">
+                    <span className="min-w-0 flex-1 text-fg">
                       {MISTAKE_LABELS[item.kind]}
                       <a
                         href={`#/temas/${THEME_FOR_MISTAKE[item.kind]}`}
-                        className="ml-2 text-xs text-amber-300 hover:text-amber-200"
+                        className="ml-2 text-xs text-muted underline decoration-subtle underline-offset-2 hover:text-fg hover:decoration-fg"
                         title={`Problemas de ${PUZZLE_THEMES[THEME_FOR_MISTAKE[item.kind]].label.toLowerCase()}`}
                       >
                         treinar
                       </a>
                     </span>
-                    <span className="text-stone-300 tabular-nums">
+                    <span className="font-num text-muted">
                       {item.count}
-                      <span className="ml-2 text-xs text-stone-500">{formatPercent(item.share * 100)}</span>
+                      <span className="ml-2 text-xs text-subtle">{formatPercent(item.share * 100)}</span>
                     </span>
                   </div>
                   <Bar fraction={item.count / profile.mistakes[0]!.count} />
@@ -274,22 +267,24 @@ function ProfileView({
         <Card title="Por ritmo">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-stone-500">
+              <tr className="text-left text-xs text-subtle">
                 <th className="py-1 font-normal">Ritmo</th>
                 <th className="py-1 text-right font-normal">Partidas</th>
-                <th className="py-1 text-right font-normal">Placar</th>
+                <th className="py-1 text-right font-normal">Placar (V·E·D)</th>
                 <th className="py-1 text-right font-normal">Pontos</th>
                 <th className="py-1 text-right font-normal">Precisão</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-800 tabular-nums">
+            <tbody className="divide-y divide-line font-num">
               {profile.timeClasses.map((group) => (
                 <tr key={group.timeClass}>
-                  <td className="py-1.5 text-stone-200">{TIME_CLASS_NAMES[group.timeClass]}</td>
-                  <td className="py-1.5 text-right text-stone-300">{group.games}</td>
-                  <td className="py-1.5 text-right text-stone-300">{recordText(group.record)}</td>
-                  <td className="py-1.5 text-right text-stone-300">{formatPercent(group.score)}</td>
-                  <td className="py-1.5 text-right text-stone-300">{formatPercent(group.accuracy)}</td>
+                  <td className="py-1.5 font-sans text-fg">{TIME_CLASS_NAMES[group.timeClass]}</td>
+                  <td className="py-1.5 text-right text-muted">{group.games}</td>
+                  <td className="py-1.5 text-right">
+                    <RecordBar record={group.record} compact />
+                  </td>
+                  <td className="py-1.5 text-right text-muted">{formatPercent(group.score)}</td>
+                  <td className="py-1.5 text-right text-muted">{formatPercent(group.accuracy)}</td>
                 </tr>
               ))}
             </tbody>
@@ -300,32 +295,22 @@ function ProfileView({
   );
 }
 
-function Tile({ label, value, detail }: { label: string; value: string; detail?: string }) {
+function Tile({ label, value, detail, children }: { label: string; value: string; detail?: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
-      <div className="text-xs text-stone-400">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-stone-50 tabular-nums">{value}</div>
-      {detail && <div className="mt-0.5 text-xs text-stone-500">{detail}</div>}
+    <div className="rounded-card border border-line bg-surface p-4">
+      <div className="text-xs text-subtle">{label}</div>
+      <div className="mt-1 font-num text-xl font-semibold text-fg">{value}</div>
+      {detail && <div className="mt-0.5 text-xs text-subtle">{detail}</div>}
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }
 
-function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-stone-50">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
+/** Barra fina 0–100 (ou fração do maior valor), a mesma cor para tudo: só magnitude. */
 function Bar({ fraction }: { fraction: number }) {
   return (
-    <div className="h-2 rounded-full bg-stone-800">
-      <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%`, backgroundColor: BAR }} />
+    <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+      <div className="h-full origin-left rounded-full bg-series" style={{ transform: `scaleX(${Math.max(0, Math.min(1, fraction))})` }} />
     </div>
   );
 }
@@ -333,41 +318,37 @@ function Bar({ fraction }: { fraction: number }) {
 function TrendCard({ games, onOpen }: { games: GameFacts[]; onOpen: (game: GameFacts) => void }) {
   const [table, setTable] = useState(false);
   const toggle = (
-    <button
-      type="button"
-      onClick={() => setTable((value) => !value)}
-      className="rounded-lg border border-stone-700 px-2.5 py-1 text-xs text-stone-300 hover:border-stone-500"
-    >
+    <Button size="sm" variant="ghost" onClick={() => setTable((value) => !value)}>
       {table ? 'Ver gráfico' : 'Ver tabela'}
-    </button>
+    </Button>
   );
   return (
     <Card title="Precisão partida a partida" action={toggle}>
       {table ? (
         <div className="max-h-80 overflow-y-auto">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-stone-900">
-              <tr className="text-left text-xs text-stone-500">
+            <thead className="sticky top-0 bg-surface">
+              <tr className="text-left text-xs text-subtle">
                 <th className="py-1 font-normal">Data</th>
                 <th className="py-1 font-normal">Adversário</th>
                 <th className="py-1 font-normal">Resultado</th>
-                <th className="hidden py-1 font-normal sm:table-cell">Abertura</th>
+                <th className="hidden py-1 font-normal half:table-cell">Abertura</th>
                 <th className="py-1 text-right font-normal">Precisão</th>
                 <th className="py-1 text-right font-normal">Erros</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-800 tabular-nums">
+            <tbody className="divide-y divide-line">
               {[...games].reverse().map((game) => (
-                <tr key={game.key} onClick={() => onOpen(game)} className="cursor-pointer hover:bg-stone-800/70">
-                  <td className="py-1.5 text-stone-300">{formatDate(game.date)}</td>
-                  <td className="py-1.5 text-stone-200">
-                    <span className={`mr-1.5 inline-block size-2.5 rounded-sm border border-stone-500 ${game.color === 'w' ? 'bg-stone-100' : 'bg-stone-950'}`} title={game.color === 'w' ? 'Brancas' : 'Pretas'} />
+                <tr key={game.key} onClick={() => onOpen(game)} className="cursor-pointer hover:bg-surface-2">
+                  <td className="py-1.5 font-num text-muted">{formatDate(game.date)}</td>
+                  <td className="py-1.5 text-fg">
+                    <span className={`mr-1.5 inline-block size-2.5 rounded-chip border border-subtle ${game.color === 'w' ? 'bg-ivory' : 'bg-canvas'}`} title={game.color === 'w' ? 'Brancas' : 'Pretas'} />
                     {game.opponent}
                   </td>
-                  <td className="py-1.5 text-stone-300">{RESULT_LABELS[game.result]}</td>
-                  <td className="hidden max-w-48 truncate py-1.5 text-stone-400 sm:table-cell">{game.opening ?? '–'}</td>
-                  <td className="py-1.5 text-right text-stone-200">{formatPercent(game.accuracy)}</td>
-                  <td className="py-1.5 text-right text-stone-300">{game.mistakes.length}</td>
+                  <td className="py-1.5 text-muted">{RESULT_LABELS[game.result]}</td>
+                  <td className="hidden max-w-48 truncate py-1.5 text-subtle half:table-cell">{game.opening ?? '–'}</td>
+                  <td className="py-1.5 text-right font-num text-fg">{formatPercent(game.accuracy)}</td>
+                  <td className="py-1.5 text-right font-num text-muted">{game.mistakes.length}</td>
                 </tr>
               ))}
             </tbody>
@@ -386,46 +367,44 @@ function OpeningsCard({ profile }: { profile: Profile }) {
   const shown = all ? profile.openings : profile.openings.slice(0, OPENINGS_SHOWN);
   const more =
     profile.openings.length > OPENINGS_SHOWN ? (
-      <button
-        type="button"
-        onClick={() => setAll((value) => !value)}
-        className="rounded-lg border border-stone-700 px-2.5 py-1 text-xs text-stone-300 hover:border-stone-500"
-      >
+      <Button size="sm" variant="ghost" onClick={() => setAll((value) => !value)}>
         {all ? 'Ver menos' : `Ver todas (${profile.openings.length})`}
-      </button>
+      </Button>
     ) : undefined;
   return (
     <Card title="Aberturas" action={more}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-xs text-stone-500">
+          <tr className="text-left text-xs text-subtle">
             <th className="py-1 font-normal">Abertura</th>
             <th className="py-1 font-normal">Cor</th>
             <th className="py-1 text-right font-normal">Partidas</th>
-            <th className="py-1 text-right font-normal">Placar</th>
+            <th className="py-1 text-right font-normal">Placar (V·E·D)</th>
             <th className="py-1 text-right font-normal">Pontos</th>
             <th className="py-1 text-right font-normal">Precisão</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-800 tabular-nums">
+        <tbody className="divide-y divide-line">
           {shown.map((opening) => {
             const note =
               opening.games >= MIN_GAMES && opening.score >= 60
-                ? { text: 'vai bem', tone: 'text-emerald-300' }
+                ? { text: 'vai bem', tone: 'text-success' }
                 : opening.games >= MIN_GAMES && opening.score <= 40
-                  ? { text: 'atenção', tone: 'text-rose-300' }
+                  ? { text: 'atenção', tone: 'text-danger' }
                   : undefined;
             return (
               <tr key={`${opening.color}|${opening.name}`}>
-                <td className="py-1.5 text-stone-200">
+                <td className="py-1.5 text-fg">
                   {opening.name}
                   {note && <span className={`ml-2 text-xs ${note.tone}`}>{note.text}</span>}
                 </td>
-                <td className="py-1.5 text-stone-400">{opening.color === 'w' ? 'Brancas' : 'Pretas'}</td>
-                <td className="py-1.5 text-right text-stone-300">{opening.games}</td>
-                <td className="py-1.5 text-right text-stone-300">{recordText(opening.record)}</td>
-                <td className="py-1.5 text-right text-stone-300">{formatPercent(opening.score)}</td>
-                <td className="py-1.5 text-right text-stone-300">{formatPercent(opening.accuracy)}</td>
+                <td className="py-1.5 text-subtle">{opening.color === 'w' ? 'Brancas' : 'Pretas'}</td>
+                <td className="py-1.5 text-right font-num text-muted">{opening.games}</td>
+                <td className="py-1.5 text-right">
+                  <RecordBar record={opening.record} compact />
+                </td>
+                <td className="py-1.5 text-right font-num text-muted">{formatPercent(opening.score)}</td>
+                <td className="py-1.5 text-right font-num text-muted">{formatPercent(opening.accuracy)}</td>
               </tr>
             );
           })}

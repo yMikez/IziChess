@@ -19,7 +19,7 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
   ];
 
   return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
+    <section className="rounded-card border border-line bg-surface p-4">
       <table className="w-full text-sm">
         <thead>
           <tr>
@@ -28,24 +28,24 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
               <th key={player.color} className="px-2 pb-3 text-center align-bottom font-normal">
                 <div className="flex items-center justify-center gap-1.5">
                   <span
-                    className={`size-2.5 rounded-full ring-1 ring-stone-500 ${player.color === 'w' ? 'bg-stone-100' : 'bg-stone-950'}`}
+                    className={`size-2.5 rounded-full ring-1 ring-subtle ${player.color === 'w' ? 'bg-ivory' : 'bg-canvas'}`}
                   />
-                  <span className="max-w-32 truncate font-medium text-stone-100" title={player.name}>
+                  <span className="max-w-32 truncate font-medium text-fg" title={player.name}>
                     {player.name}
                   </span>
                 </div>
-                {player.elo && <div className="text-xs text-stone-500">{player.elo}</div>}
+                {player.elo && <div className="font-num text-xs text-subtle">{player.elo}</div>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          <tr className="border-b border-stone-800">
-            <th className="py-2 text-left font-normal text-stone-400">Precisão</th>
+          <tr className="border-b border-line">
+            <th className="py-2 text-left font-normal text-subtle">Precisão</th>
             {players.map((player) => {
               const accuracy = review.accuracy[player.color];
               return (
-                <td key={player.color} className="py-2 text-center text-2xl font-semibold text-stone-50">
+                <td key={player.color} className="py-2 text-center font-num text-xl font-semibold text-fg">
                   {accuracy === undefined ? '…' : formatAccuracy(accuracy)}
                 </td>
               );
@@ -53,13 +53,13 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
           </tr>
           {phases &&
             (Object.keys(PHASE_LABELS) as GamePhase[]).map((phase, index, all) => (
-              <tr key={phase} className={index === all.length - 1 ? 'border-b border-stone-800' : undefined}>
-                <th className="py-1 pl-3 text-left font-normal text-stone-400">{PHASE_LABELS[phase]}</th>
+              <tr key={phase} className={index === all.length - 1 ? 'border-b border-line' : undefined}>
+                <th className="py-1 pl-3 text-left font-normal text-subtle">{PHASE_LABELS[phase]}</th>
                 {players.map((player) => {
                   const value = phases[phase][player.color];
                   return (
-                    <td key={player.color} className="py-1 text-center text-stone-300 tabular-nums">
-                      {value === undefined ? <span className="text-stone-600" title="A partida não chegou a esta fase">—</span> : formatAccuracy(value)}
+                    <td key={player.color} className="py-1 text-center font-num text-muted">
+                      {value === undefined ? <span className="text-subtle" title="A partida não chegou a esta fase">—</span> : formatAccuracy(value)}
                     </td>
                   );
                 })}
@@ -69,10 +69,10 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
             const style = CLASSIFICATIONS[classification];
             return (
               <tr key={classification}>
-                <th className="py-1 text-left font-normal text-stone-300">
+                <th className="py-1 text-left font-normal text-muted">
                   <span className="flex items-center gap-2">
                     <span
-                      className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
+                      className="flex h-5 min-w-5 items-center justify-center rounded-chip px-1 font-num text-xs font-semibold text-ink"
                       style={{ backgroundColor: style.color }}
                       aria-hidden
                     >
@@ -82,7 +82,7 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
                   </span>
                 </th>
                 {players.map((player) => (
-                  <td key={player.color} className="py-1 text-center text-stone-200 tabular-nums">
+                  <td key={player.color} className="py-1 text-center font-num text-fg">
                     {counts[player.color].get(classification) ?? 0}
                   </td>
                 ))}

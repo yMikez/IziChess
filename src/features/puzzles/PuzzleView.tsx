@@ -14,6 +14,9 @@ import {
 } from '../../lib/training/puzzles';
 import { useCoach } from '../coach/useCoach';
 import { CoachAvatar } from '../mascot/CoachAvatar';
+import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE } from '../ui/board';
+import { Button } from '../ui/Button';
+import { ArrowRightIcon, EyeIcon, LightbulbIcon } from '../ui/icons';
 
 interface PuzzleViewProps {
   puzzle: Puzzle;
@@ -26,9 +29,6 @@ interface PuzzleViewProps {
 
 type Phase = 'intro' | 'playing' | 'waiting' | 'solved' | 'revealed';
 
-const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.32)' };
-const HINT: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(251, 191, 36, 0.95)' };
-const SELECTED: CSSProperties = { backgroundColor: 'rgba(56, 189, 248, 0.38)' };
 const WRONG_FLASH_MS = 800;
 const REPLY_MS = 450;
 
@@ -180,21 +180,21 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
 
   const squareStyles: Record<string, CSSProperties> = {};
   if (lastMove) {
-    squareStyles[lastMove.slice(0, 2)] = LAST_MOVE;
-    squareStyles[lastMove.slice(2, 4)] = LAST_MOVE;
+    squareStyles[lastMove.slice(0, 2)] = LAST_MOVE_STYLE;
+    squareStyles[lastMove.slice(2, 4)] = LAST_MOVE_STYLE;
   }
-  if (selected) squareStyles[selected] = SELECTED;
+  if (selected) squareStyles[selected] = SELECTED_STYLE;
   const hintSquare = puzzle.moves[step]?.slice(0, 2);
-  if (hint && phase === 'playing' && hintSquare) squareStyles[hintSquare] = { ...squareStyles[hintSquare], ...HINT };
+  if (hint && phase === 'playing' && hintSquare) squareStyles[hintSquare] = { ...squareStyles[hintSquare], ...HINT_STYLE };
 
   const toMove = color === 'w' ? 'Brancas' : 'Pretas';
   const title =
     phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : phase === 'intro' ? 'O adversário joga…' : `${toMove} jogam`;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,auto)_minmax(360px,1fr)]">
+    <div className="grid gap-6 full:grid-cols-[minmax(0,auto)_minmax(360px,1fr)]">
       <div className="min-w-0">
-        <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-lg shadow-2xl shadow-black/40">
+        <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-chip">
           <Chessboard
             options={{
               id: 'izichess-puzzle',
@@ -206,8 +206,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
               onSquareClick,
               allowDrawingArrows: false,
               animationDurationInMs: 200,
-              lightSquareStyle: { backgroundColor: '#ecd9b0' },
-              darkSquareStyle: { backgroundColor: '#a9805a' },
+              ...BOARD_SQUARES,
               squareRenderer: ({ square, children }) => (
                 <div className="relative size-full" style={squareStyles[square]}>
                   {children}
@@ -218,17 +217,17 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
         </div>
       </div>
 
-      <section className="h-fit rounded-2xl border border-stone-800 bg-stone-900 p-4" aria-live="polite">
+      <section className="h-fit rounded-card border border-line bg-surface p-4" aria-live="polite">
         <div className="flex items-start gap-3">
           <CoachAvatar key={`${phase}-${mood}`} coach={coach.id} mood={mood} size={64} />
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold text-stone-50">{title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-stone-300">
+            <h2 className="text-md font-extrabold text-fg">{title}</h2>
+            <p className="mt-1 text-md text-muted">
               {color === 'w' ? 'Você está de brancas.' : 'Você está de pretas.'} Ache a melhor sequência depois do lance do
               adversário.
             </p>
             {message.map((paragraph) => (
-              <p key={paragraph} className="mt-2 text-sm leading-relaxed text-stone-200">
+              <p key={paragraph} className="mt-2 text-md text-fg">
                 {paragraph}
               </p>
             ))}
@@ -238,36 +237,22 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
         <div className="mt-4 flex flex-wrap gap-2">
           {(phase === 'playing' || phase === 'intro') && (
             <>
-              <button
-                type="button"
-                onClick={showHint}
-                disabled={hint || phase !== 'playing'}
-                className="rounded-lg border border-amber-400/50 px-3 py-2 text-sm text-amber-200 hover:border-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
-              >
+              <Button icon={LightbulbIcon} onClick={showHint} disabled={hint || phase !== 'playing'}>
                 Dica
-              </button>
-              <button
-                type="button"
-                onClick={reveal}
-                disabled={phase !== 'playing'}
-                className="rounded-lg border border-stone-700 px-3 py-2 text-sm text-stone-300 hover:border-stone-500 disabled:opacity-40"
-              >
+              </Button>
+              <Button variant="ghost" icon={EyeIcon} onClick={reveal} disabled={phase !== 'playing'}>
                 Mostrar solução
-              </button>
+              </Button>
             </>
           )}
           {(phase === 'solved' || phase === 'revealed') && (
-            <button
-              type="button"
-              onClick={onNext}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-amber-300"
-            >
+            <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
               Próximo problema
-            </button>
+            </Button>
           )}
         </div>
 
-        {footer && <p className="mt-4 border-t border-stone-800 pt-3 text-xs text-stone-500">{footer}</p>}
+        {footer && <p className="mt-4 border-t border-line pt-3 text-sm text-subtle">{footer}</p>}
       </section>
     </div>
   );

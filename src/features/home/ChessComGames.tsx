@@ -13,6 +13,9 @@ import { formatTimeControl, formatWhen, TIME_CLASS_LABELS } from '../../lib/ches
 import { savedUsername, saveUsername } from '../../lib/chesscom/settings';
 import { freshItems, MAX_FRESH, type BatchItem } from '../../lib/batch/queue';
 import { analysisStore } from '../../lib/storage/analyses';
+import { Button } from '../ui/Button';
+import { CheckIcon, MagnifyingGlassIcon, StackIcon } from '../ui/icons';
+import { Card } from '../ui/Layout';
 
 const PAGE = 15;
 
@@ -154,9 +157,7 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
   const hasMore = list !== null && (list.games.length > visible || list.nextMonth < list.months.length);
 
   return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-6">
-      <h2 className="mb-1 text-lg font-semibold text-stone-50">Suas partidas do chess.com</h2>
-      <p className="mb-4 text-sm text-stone-400">Só aparecem partidas terminadas, direto do arquivo público do chess.com.</p>
+    <Card title="Suas partidas do chess.com" description="Só aparecem partidas terminadas, direto do arquivo público do chess.com.">
 
       <form
         className="flex gap-2"
@@ -167,54 +168,52 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
       >
         <input
           aria-label="Usuário do chess.com"
-          className="min-w-0 flex-1 rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-stone-100 placeholder:text-stone-500"
+          className="min-h-10 min-w-0 flex-1 rounded-chip border border-line bg-surface-2 px-3 text-md text-fg placeholder:text-subtle"
           placeholder="seu usuário do chess.com"
           autoComplete="off"
           spellCheck={false}
           value={input}
           onChange={(event) => setInput(event.target.value)}
         />
-        <button
-          type="submit"
-          disabled={!input.trim() || loading}
-          className="rounded-lg bg-amber-400 px-5 py-2 font-semibold text-stone-900 hover:bg-amber-300 disabled:opacity-40"
-        >
+        <Button type="submit" variant="primary" icon={MagnifyingGlassIcon} disabled={!input.trim() || loading}>
           Buscar
-        </button>
+        </Button>
       </form>
 
-      {error && <p className="mt-3 text-sm text-rose-300">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
       {list && games.length === 0 && !loading && (
-        <p className="mt-4 text-sm text-stone-400">Nenhuma partida de xadrez clássico no arquivo de {list.username}.</p>
+        <p className="mt-4 text-sm text-subtle">Nenhuma partida de xadrez clássico no arquivo de {list.username}.</p>
       )}
 
       {fresh.length > 0 && list && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-stone-200">
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface-2 px-3 py-2 text-sm text-fg">
           <span>
             {fresh.length === 1
               ? '1 partida nova desde a última análise.'
               : `${fresh.length >= MAX_FRESH ? `${MAX_FRESH} ou mais` : fresh.length} partidas novas desde a última análise.`}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
+            icon={StackIcon}
+            className="ml-auto"
             disabled={loading}
             onClick={() => onAnalyzeBatch(toBatch(fresh, list.username))}
-            className="ml-auto rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-stone-900 hover:bg-amber-300 disabled:opacity-40"
           >
             {fresh.length === 1 ? 'Analisar a nova' : `Analisar as ${Math.min(fresh.length, MAX_FRESH)} novas`}
-          </button>
+          </Button>
         </div>
       )}
 
       {games.length > 0 && list && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-stone-800 bg-stone-950/40 px-3 py-2 text-sm text-stone-300">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm text-muted">
           <span>Analisar as últimas</span>
           <select
             aria-label="Quantas partidas analisar"
             value={batchSize}
             onChange={(event) => setBatchSize(Number(event.target.value))}
-            className="rounded-md border border-stone-700 bg-stone-800 px-2 py-1 text-stone-100"
+            className="min-h-9 rounded-chip border border-line bg-surface-2 px-2 font-num text-fg"
           >
             {BATCH_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -223,20 +222,21 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
             ))}
           </select>
           <span>partidas de uma vez</span>
-          <button
-            type="button"
+          <Button
+            size="sm"
+            icon={StackIcon}
+            className="ml-auto"
             disabled={loading}
             onClick={() => void analyzeLatest()}
-            className="ml-auto rounded-lg border border-amber-400/50 px-3 py-1.5 text-amber-200 hover:border-amber-300 disabled:opacity-40"
             title="Uma por vez, com o motor completo. As já analisadas só ganham os exercícios."
           >
             Analisar em lote
-          </button>
+          </Button>
         </div>
       )}
 
       {games.length > 0 && list && (
-        <ul className="mt-3 divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-800">
+        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card border border-line">
           {games.map((game) => (
             <li key={gameId(game)}>
               <GameRow game={game} username={list.username} analyzed={analyzed.has(gameId(game))} onOpen={() => onOpen(game)} />
@@ -245,25 +245,21 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
         </ul>
       )}
 
-      {loading && <p className="mt-3 text-sm text-stone-400">Buscando no chess.com…</p>}
+      {loading && <p className="mt-3 text-sm text-subtle">Buscando no chess.com…</p>}
 
       {hasMore && !loading && (
-        <button
-          type="button"
-          onClick={() => void showMore()}
-          className="mt-3 rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
-        >
+        <Button size="sm" className="mt-3" onClick={() => void showMore()}>
           Mostrar mais
-        </button>
+        </Button>
       )}
-    </section>
+    </Card>
   );
 }
 
 const OUTCOME_STYLES: Record<Outcome, { label: string; className: string }> = {
-  win: { label: 'Vitória', className: 'bg-emerald-950 text-emerald-300 ring-emerald-800' },
-  loss: { label: 'Derrota', className: 'bg-rose-950 text-rose-300 ring-rose-900' },
-  draw: { label: 'Empate', className: 'bg-stone-800 text-stone-300 ring-stone-700' },
+  win: { label: 'Vitória', className: 'border-win/60 text-win' },
+  loss: { label: 'Derrota', className: 'border-loss/60 text-loss' },
+  draw: { label: 'Empate', className: 'border-draw/60 text-draw' },
 };
 
 interface GameRowProps {
@@ -285,34 +281,35 @@ function GameRow({ game, username, analyzed, onOpen }: GameRowProps) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-stone-800/70 focus-visible:bg-stone-800/70"
+      className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:bg-surface-2"
     >
-      <span className={`w-20 shrink-0 rounded-md px-2 py-1 text-center text-xs font-semibold ring-1 ${outcome.className}`}>
+      <span className={`w-20 shrink-0 rounded-chip border px-2 py-1 text-center text-xs font-semibold ${outcome.className}`}>
         {outcome.label}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-sm text-stone-100">
+        <span className="flex items-center gap-2 text-sm text-fg">
           <span
             aria-label={playedWhite ? 'Você jogou de brancas' : 'Você jogou de pretas'}
-            className={`inline-block size-2.5 shrink-0 rounded-full ring-1 ring-stone-500 ${playedWhite ? 'bg-stone-100' : 'bg-stone-950'}`}
+            className={`inline-block size-2.5 shrink-0 rounded-full ring-1 ring-subtle ${playedWhite ? 'bg-ivory' : 'bg-canvas'}`}
           />
           <span className="truncate">
             vs <span className="font-medium">{opponent.username}</span>{' '}
-            <span className="text-stone-400">({opponent.rating})</span>
+            <span className="font-num text-subtle">({opponent.rating})</span>
           </span>
         </span>
-        <span className="mt-0.5 block truncate text-xs text-stone-400">
+        <span className="mt-0.5 block truncate text-xs text-subtle">
           {[game.opening, reason].filter(Boolean).join(' · ')}
         </span>
       </span>
-      <span className="shrink-0 text-right text-xs text-stone-400">
-        <span className="block text-stone-300">
+      <span className="shrink-0 text-right text-xs text-subtle">
+        <span className="block text-muted">
           {TIME_CLASS_LABELS[game.timeClass] ?? game.timeClass} · {formatTimeControl(game.timeControl)}
         </span>
         <span className="block">
           {analyzed && (
-            <span className="mr-1.5 text-emerald-400" title="Já analisada: abre na hora">
-              ✓ analisada ·
+            <span className="mr-1.5 inline-flex items-center gap-1 text-success" title="Já analisada: abre na hora">
+              <CheckIcon size={13} aria-hidden />
+              analisada ·
             </span>
           )}
           {formatWhen(game.endTime)}

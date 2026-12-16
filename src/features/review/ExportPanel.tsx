@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { GameReview } from '../../lib/analysis/types';
 import { annotatedPgn, pgnFileName } from '../../lib/coach/annotate';
 import { useCoach } from '../coach/useCoach';
+import { Button } from '../ui/Button';
+import { CopyIcon, DownloadSimpleIcon } from '../ui/icons';
 
 /** Baixa um texto como arquivo, sem pedir permissão nenhuma ao navegador. */
 export function downloadText(text: string, fileName: string, type = 'text/plain'): void {
@@ -31,28 +33,24 @@ export function ExportPanel({ review }: { review: GameReview }) {
   };
 
   return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
-      <h2 className="text-sm font-semibold text-stone-100">Levar a análise para outro lugar</h2>
-      <p className="mt-1 text-xs text-stone-400">
+    <section className="rounded-card border border-line bg-surface p-4">
+      <h2 className="text-md font-extrabold text-fg">Levar a análise para outro lugar</h2>
+      <p className="mt-1 text-sm text-subtle">
         PGN com as avaliações, os símbolos (??, ?, ?!, !!), o comentário do coach nos lances que importam e a melhor linha nos
         erros. Dá para colar num estudo do Lichess ou em qualquer tabuleiro de análise.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:border-stone-500"
-        >
+        <Button size="sm" icon={CopyIcon} onClick={() => void copy()}>
           Copiar PGN anotado
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          size="sm"
+          icon={DownloadSimpleIcon}
           onClick={() => downloadText(build(), pgnFileName(review.headers), 'application/x-chess-pgn')}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-200 hover:border-stone-500"
         >
           Baixar .pgn
-        </button>
-        <span role="status" className={`text-xs ${copied === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>
+        </Button>
+        <span role="status" className={`text-sm ${copied === 'error' ? 'text-danger' : 'text-success'}`}>
           {copied === 'ok' && 'Copiado!'}
           {copied === 'error' && 'Não deu para copiar. Use o "Baixar .pgn".'}
         </span>

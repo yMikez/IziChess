@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Pocoto } from '../mascot/Pocoto';
+import { Button, LinkButton } from '../ui/Button';
+import { ArrowClockwiseIcon, HouseIcon } from '../ui/icons';
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -38,24 +40,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center px-6 py-20 text-center" role="alert">
         <Pocoto mood="shocked" size={112} decorative />
-        <h1 className="mt-4 text-2xl font-bold text-stone-50">Ih, tropecei aqui.</h1>
-        <p className="mt-2 text-stone-300">
+        <h1 className="mt-4 font-title text-xl text-fg">Ih, tropecei aqui.</h1>
+        <p className="mt-2 text-md text-muted">
           Esta tela deu um erro que eu não esperava. Suas análises e seu progresso estão guardados; nada se perdeu.
         </p>
-        <pre className="mt-4 max-w-full overflow-x-auto rounded-lg bg-stone-900 px-3 py-2 text-left text-xs text-rose-300">
+        <pre className="mt-4 max-w-full overflow-x-auto rounded-chip border border-line bg-surface px-3 py-2 text-left font-num text-xs text-danger">
           {error.message || String(error)}
         </pre>
         <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={() => location.reload()}
-            className="rounded-lg bg-amber-400 px-5 py-2 font-semibold text-stone-900 hover:bg-amber-300"
-          >
+          <Button variant="primary" icon={ArrowClockwiseIcon} onClick={() => location.reload()}>
             Tentar de novo
-          </button>
-          <a href="#/" className="rounded-lg border border-stone-700 px-5 py-2 text-stone-200 hover:border-stone-500">
+          </Button>
+          <LinkButton href="#/" icon={HouseIcon}>
             Ir para o início
-          </a>
+          </LinkButton>
         </div>
       </div>
     );

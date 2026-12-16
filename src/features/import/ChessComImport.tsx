@@ -3,6 +3,8 @@ import { locateGame, type GameKind, type LocateResult } from '../../lib/chesscom
 import { savedUsername } from '../../lib/chesscom/settings';
 import type { PocotoMood } from '../../lib/mascot/pocoto';
 import { Pocoto } from '../mascot/Pocoto';
+import { Button } from '../ui/Button';
+import { ArrowClockwiseIcon, HouseIcon } from '../ui/icons';
 
 interface ChessComImportProps {
   kind: GameKind;
@@ -60,20 +62,12 @@ export function ChessComImport({ kind, id, onOpenPgn, onBack }: ChessComImportPr
       <Message state={state} />
       {state.status !== 'searching' && (
         <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={() => void run()}
-            className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300"
-          >
+          <Button variant="primary" icon={ArrowClockwiseIcon} onClick={() => void run()}>
             Tentar de novo
-          </button>
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-lg border border-stone-700 px-4 py-2 text-stone-300 hover:border-stone-500"
-          >
+          </Button>
+          <Button icon={HouseIcon} onClick={onBack}>
             Ir para o início
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -83,12 +77,12 @@ export function ChessComImport({ kind, id, onOpenPgn, onBack }: ChessComImportPr
 function Message({ state }: { state: State }) {
   switch (state.status) {
     case 'searching':
-      return <p className="text-lg text-stone-200">Procurando a partida no chess.com…</p>;
+      return <p className="text-lg text-fg">Procurando a partida no chess.com…</p>;
     case 'not-archived':
       return (
         <>
-          <h1 className="text-xl font-semibold text-stone-50">Essa partida ainda não está no arquivo</h1>
-          <p className="mt-2 text-stone-400">
+          <h1 className="text-lg font-extrabold text-fg">Essa partida ainda não está no arquivo</h1>
+          <p className="mt-2 text-md text-muted">
             O IziChess só analisa partidas terminadas. Se ela acabou agora, o chess.com pode levar alguns minutos para
             arquivá-la: espere um pouco e tente de novo.
           </p>
@@ -97,8 +91,8 @@ function Message({ state }: { state: State }) {
     case 'unknown-players':
       return (
         <>
-          <h1 className="text-xl font-semibold text-stone-50">Não consegui descobrir quem jogou</h1>
-          <p className="mt-2 text-stone-400">
+          <h1 className="text-lg font-extrabold text-fg">Não consegui descobrir quem jogou</h1>
+          <p className="mt-2 text-md text-muted">
             Salve seu usuário do chess.com na tela inicial e tente de novo: o IziChess procura a partida no seu arquivo.
           </p>
         </>
@@ -106,8 +100,8 @@ function Message({ state }: { state: State }) {
     case 'error':
       return (
         <>
-          <h1 className="text-xl font-semibold text-stone-50">Não deu para abrir a partida</h1>
-          <p className="mt-2 text-stone-400">{state.message}</p>
+          <h1 className="text-lg font-extrabold text-fg">Não deu para abrir a partida</h1>
+          <p className="mt-2 text-md text-muted">{state.message}</p>
         </>
       );
   }

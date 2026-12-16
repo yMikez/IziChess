@@ -26,6 +26,9 @@ import { savedWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
 import { CoachAvatar } from '../mascot/CoachAvatar';
+import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
+import { Button, LinkButton } from '../ui/Button';
+import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LightbulbIcon, PlayIcon } from '../ui/icons';
 import { useEngineCheck } from './useEngineCheck';
 
 interface TrainingPageProps {
@@ -41,10 +44,6 @@ interface Feedback {
   paragraphs: string[];
 }
 
-const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.32)' };
-const HINT: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(251, 191, 36, 0.95)' };
-const SELECTED: CSSProperties = { backgroundColor: 'rgba(56, 189, 248, 0.38)' };
-const SOLUTION_ARROW = '#0aac23';
 /** Quanto tempo o lance errado fica no tabuleiro antes de voltar. */
 const WRONG_FLASH_MS = 900;
 
@@ -91,24 +90,20 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
   return (
     <div className="mx-auto max-w-[1300px] px-6 py-6">
       <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-lg border border-stone-700 px-3 py-1.5 text-sm text-stone-300 hover:border-stone-500"
-        >
-          ← Voltar
-        </button>
+        <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={onBack} className="-ml-2">
+          Voltar
+        </Button>
         <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-stone-50">{gameKey ? 'Refaça seus erros' : 'Treino do dia'}</h1>
-          <p className="text-sm text-stone-400">
+          <h1 className="font-title text-xl text-fg">{gameKey ? 'Refaça seus erros' : 'Treino do dia'}</h1>
+          <p className="text-sm text-subtle">
             {gameKey
               ? 'Os erros desta partida. Ache um lance melhor do que o da partida.'
               : 'Erros das suas partidas: os novos e os que voltam para revisão (em 1, 3, 7 e 30 dias, enquanto você acertar).'}
           </p>
         </div>
         {queue && queue.length > 0 && !finished && (
-          <span className="ml-auto text-sm text-stone-400 tabular-nums">
-            Exercício {index + 1} de {queue.length}
+          <span className="ml-auto text-sm text-subtle">
+            Exercício <span className="font-num">{index + 1}</span> de <span className="font-num">{queue.length}</span>
           </span>
         )}
       </header>
@@ -333,14 +328,14 @@ function ExerciseView({
 
   const squareStyles: Record<string, CSSProperties> = {};
   if (boardLastMove) {
-    squareStyles[boardLastMove.slice(0, 2)] = LAST_MOVE;
-    squareStyles[boardLastMove.slice(2, 4)] = LAST_MOVE;
+    squareStyles[boardLastMove.slice(0, 2)] = LAST_MOVE_STYLE;
+    squareStyles[boardLastMove.slice(2, 4)] = LAST_MOVE_STYLE;
   }
-  if (selected) squareStyles[selected] = SELECTED;
+  if (selected) squareStyles[selected] = SELECTED_STYLE;
   if (phase === 'playing') {
     for (let level = 1; level <= hintLevel; level++) {
       const hint = hintFor(exercise, level as 1 | 2);
-      if (hint) squareStyles[hint.square] = { ...squareStyles[hint.square], ...HINT };
+      if (hint) squareStyles[hint.square] = { ...squareStyles[hint.square], ...HINT_STYLE };
     }
   }
   const best = exercise.lines[0]?.moves[0];
@@ -357,9 +352,9 @@ function ExerciseView({
     : '';
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,auto)_minmax(380px,1fr)]">
+    <div className="grid gap-6 full:grid-cols-[minmax(0,auto)_minmax(380px,1fr)]">
       <div className="min-w-0">
-        <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-lg shadow-2xl shadow-black/40">
+        <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-chip">
           <Chessboard
             options={{
               id: 'izichess-training',
@@ -372,8 +367,7 @@ function ExerciseView({
               allowDrawingArrows: false,
               arrows,
               animationDurationInMs: 160,
-              lightSquareStyle: { backgroundColor: '#ecd9b0' },
-              darkSquareStyle: { backgroundColor: '#a9805a' },
+              ...BOARD_SQUARES,
               squareRenderer: ({ square, children }) => (
                 <div className="relative size-full" style={squareStyles[square]}>
                   {children}
@@ -384,27 +378,27 @@ function ExerciseView({
         </div>
       </div>
 
-      <section className="h-fit rounded-2xl border border-stone-800 bg-stone-900 p-4" aria-live="polite">
+      <section className="h-fit rounded-card border border-line bg-surface p-4" aria-live="polite">
         <div className="flex items-start gap-3">
           <CoachAvatar key={`${phase}-${feedback.mood}`} coach={coach.id} mood={feedback.mood} size={64} />
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold text-stone-50">
+            <h2 className="text-md font-extrabold text-fg">
               {phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : `${toMove} jogam`}
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-stone-300">{promptFor(exercise)}</p>
+            <p className="mt-1 text-md text-muted">{promptFor(exercise)}</p>
             {feedback.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="mt-2 text-sm leading-relaxed text-stone-200">
+              <p key={paragraph} className="mt-2 text-md text-fg">
                 {paragraph}
               </p>
             ))}
           </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 text-xs text-stone-400" aria-label="Tentativas">
+        <div className="mt-4 flex items-center gap-2 text-sm text-subtle" aria-label="Tentativas">
           {Array.from({ length: MAX_ATTEMPTS }, (_, attempt) => (
             <span
               key={attempt}
-              className={`size-2.5 rounded-full ${attempt < exercise.progress.misses ? 'bg-amber-500' : 'bg-stone-700'}`}
+              className={`size-2.5 rounded-full ${attempt < exercise.progress.misses ? 'bg-danger' : 'bg-line'}`}
             />
           ))}
           <span className="ml-1">
@@ -416,57 +410,38 @@ function ExerciseView({
         <div className="mt-4 flex flex-wrap gap-2">
           {(phase === 'playing' || phase === 'checking') && (
             <>
-              <button
-                type="button"
-                onClick={showHint}
-                disabled={hintLevel >= 2 || phase !== 'playing'}
-                className="rounded-lg border border-amber-400/50 px-3 py-2 text-sm text-amber-200 hover:border-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
-              >
+              <Button icon={LightbulbIcon} onClick={showHint} disabled={hintLevel >= 2 || phase !== 'playing'}>
                 {hintLevel === 0 ? 'Dica: qual peça?' : 'Dica: para onde?'}
-              </button>
-              <button
-                type="button"
-                onClick={reveal}
-                disabled={phase !== 'playing'}
-                className="rounded-lg border border-stone-700 px-3 py-2 text-sm text-stone-300 hover:border-stone-500 disabled:opacity-40"
-              >
+              </Button>
+              <Button variant="ghost" icon={EyeIcon} onClick={reveal} disabled={phase !== 'playing'}>
                 Mostrar solução
-              </button>
+              </Button>
             </>
           )}
           {(phase === 'solved' || phase === 'revealed') && (
             <>
-              <button
-                type="button"
-                onClick={playSolution}
-                className="rounded-lg border border-sky-500/50 px-3 py-2 text-sm text-sky-200 hover:border-sky-400"
-                title={solutionLine}
-              >
-                ▶ Ver a linha
-              </button>
-              <button
-                type="button"
-                onClick={onNext}
-                className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-stone-900 hover:bg-amber-300"
-              >
+              <Button icon={PlayIcon} onClick={playSolution} title={solutionLine}>
+                Ver a linha
+              </Button>
+              <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
                 Próximo exercício
-              </button>
+              </Button>
             </>
           )}
           {phase === 'playing' && (
-            <button type="button" onClick={onNext} className="ml-auto px-2 py-2 text-sm text-stone-500 hover:text-stone-300">
+            <Button variant="ghost" className="ml-auto" onClick={onNext}>
               Pular
-            </button>
+            </Button>
           )}
         </div>
 
         {line && (
-          <p className="mt-3 font-mono text-xs text-sky-200">
+          <p className="mt-3 font-num text-sm text-info">
             {formatLine(exercise.fen, line.positions.slice(0, Math.max(1, line.step)).map((position) => position.san))}
           </p>
         )}
 
-        <p className="mt-4 border-t border-stone-800 pt-3 text-xs text-stone-500">
+        <p className="mt-4 border-t border-line pt-3 text-sm text-subtle">
           {game.white} × {game.black}
           {game.date && !game.date.includes('?') && ` · ${game.date}`} · lance {moveNumber}
           {game.opening && ` · ${game.opening}`}
@@ -495,31 +470,23 @@ function EmptyState({
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
       <CoachAvatar coach={coach.id} mood={mood} size={112} className="mb-4" decorative />
-      <h2 className="text-lg font-semibold text-stone-50">{title}</h2>
-      {text && <p className="mt-2 text-sm text-stone-400">{text}</p>}
-      <div className="mt-6 flex gap-3">
+      <h2 className="text-lg font-extrabold text-fg">{title}</h2>
+      {text && <p className="mt-2 text-md text-muted">{text}</p>}
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         {action && (
-          <button
-            type="button"
-            onClick={action.onClick}
-            className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300"
-          >
+          <Button variant="primary" onClick={action.onClick}>
             {action.label}
-          </button>
+          </Button>
         )}
         {link && (
-          <a href={link.href} className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300">
+          <LinkButton variant={action ? 'secondary' : 'primary'} href={link.href}>
             {link.label}
-          </a>
+          </LinkButton>
         )}
         {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-lg border border-stone-700 px-4 py-2 text-stone-300 hover:border-stone-500"
-          >
+          <Button variant="ghost" icon={ArrowLeftIcon} onClick={onBack}>
             Voltar
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -12,11 +12,6 @@ interface EvalGraphProps {
 const HEIGHT = 132;
 const PAD_X = 8;
 const PAD_Y = 10;
-/** Cor da superfície do card (stone-900): anel em volta dos marcadores. */
-const SURFACE = '#1c1917';
-const LINE = '#e7e5e4';
-const SECONDARY_TEXT = '#a8a29e';
-const ACCENT = '#fbbf24';
 
 /**
  * Chance de vitória das brancas a cada meio-lance. Uma série só: linha de
@@ -88,10 +83,10 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
         onClick={(event) => onSelect(plyFromPointer(event))}
       >
         {segments.map((points, index) => (
-          <path key={`area-${index}`} d={areaPath(points)} fill={LINE} fillOpacity={0.12} />
+          <path key={`area-${index}`} d={areaPath(points)} className="fill-fg" fillOpacity={0.12} />
         ))}
-        <line x1={PAD_X} x2={width - PAD_X} y1={y(50)} y2={y(50)} stroke={SECONDARY_TEXT} strokeWidth={1.5} strokeDasharray="6 4" />
-        <text x={width - PAD_X} y={y(50) - 5} textAnchor="end" fontSize={11} fill={SECONDARY_TEXT}>
+        <line x1={PAD_X} x2={width - PAD_X} y1={y(50)} y2={y(50)} className="stroke-subtle" strokeWidth={1.5} strokeDasharray="6 4" />
+        <text x={width - PAD_X} y={y(50) - 6} textAnchor="end" className="fill-muted text-xs">
           igual
         </text>
         {segments.map((points, index) => (
@@ -99,15 +94,15 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
             key={`line-${index}`}
             d={linePath(points)}
             fill="none"
-            stroke={LINE}
+            className="stroke-fg"
             strokeWidth={2}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
         ))}
-        <line x1={x(selectedPly)} x2={x(selectedPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} stroke={ACCENT} strokeWidth={1.5} />
+        <line x1={x(selectedPly)} x2={x(selectedPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} className="stroke-info" strokeWidth={2} />
         {hoverPly !== null && hoverPly !== selectedPly && (
-          <line x1={x(hoverPly)} x2={x(hoverPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} stroke={SECONDARY_TEXT} strokeWidth={1} />
+          <line x1={x(hoverPly)} x2={x(hoverPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} className="stroke-subtle" strokeWidth={1} />
         )}
         {markers.map((marker) => (
           <circle
@@ -116,7 +111,7 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
             cy={y(marker.win)}
             r={4.5}
             fill={CHART_GROUPS[marker.group].color}
-            stroke={SURFACE}
+            className="stroke-surface"
             strokeWidth={2}
           />
         ))}
@@ -124,21 +119,21 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
 
       {hovered && hoverPly !== null && (
         <div
-          className="pointer-events-none absolute top-0 z-20 -translate-x-1/2 -translate-y-full rounded-lg border border-stone-700 bg-stone-950/95 px-3 py-2 text-xs whitespace-nowrap shadow-xl"
+          className="pointer-events-none absolute top-0 z-20 -translate-x-1/2 -translate-y-full rounded-chip border border-line bg-canvas px-3 py-2 text-xs whitespace-nowrap"
           style={{ left: Math.min(width - 70, Math.max(70, x(hoverPly))) }}
         >
-          <div className="text-sm font-semibold text-stone-50 tabular-nums">{hovered.score}</div>
-          <div className="text-stone-300">{hovered.title}</div>
+          <div className="font-num text-sm font-semibold text-fg">{hovered.score}</div>
+          <div className="font-num text-muted">{hovered.title}</div>
           {hovered.classification && (
-            <div className="mt-1 flex items-center gap-1.5 text-stone-300">
-              <span className="inline-block h-0.5 w-3 rounded" style={{ backgroundColor: hovered.color }} />
+            <div className="mt-1 flex items-center gap-1.5 text-muted">
+              <span className="inline-block h-0.5 w-3 rounded-chip" style={{ backgroundColor: hovered.color }} />
               {hovered.classification}
             </div>
           )}
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-400">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle">
         <span>Área clara: chance de vitória das brancas</span>
         {Object.values(CHART_GROUPS).map((group) => (
           <span key={group.label} className="flex items-center gap-1.5">

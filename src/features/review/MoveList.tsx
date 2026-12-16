@@ -55,31 +55,31 @@ export function MoveList({ review, selectedPly, onSelect }: MoveListProps) {
         type="button"
         onClick={() => onSelect(cell.ply)}
         aria-current={selected ? 'true' : undefined}
-        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-left font-medium transition ${
-          selected ? 'bg-amber-400/15 text-amber-100 ring-1 ring-amber-400/60' : 'hover:bg-stone-800'
+        className={`flex items-center justify-between gap-2 rounded-chip px-2 py-1 text-left transition-colors duration-(--dur-fast) ${
+          selected ? 'bg-info/15 font-semibold text-fg ring-1 ring-info' : 'text-muted hover:bg-surface-2 hover:text-fg'
         }`}
       >
         <span>{cell.san}</span>
         {style ? (
           <span
-            className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
+            className="flex h-5 min-w-5 items-center justify-center rounded-chip px-1 text-xs font-semibold text-ink"
             style={{ backgroundColor: style.color }}
             title={style.label}
           >
             {style.glyph}
           </span>
         ) : (
-          <span className="size-1.5 animate-pulse rounded-full bg-stone-600" title="Analisando" />
+          <span className="size-1.5 animate-pulse rounded-full bg-subtle" title="Analisando" />
         )}
       </button>
     );
   };
 
   return (
-    <ol className="grid max-h-80 grid-cols-[2.5rem_1fr_1fr] gap-x-1 gap-y-0.5 overflow-y-auto pr-1 text-sm tabular-nums">
+    <ol className="grid max-h-80 grid-cols-[2.5rem_1fr_1fr] gap-x-1 gap-y-0.5 overflow-y-auto pr-1 font-num text-sm">
       {rows.map((row) => (
         <li key={row.number} className="contents">
-          <span className="py-1 pr-1 text-right text-stone-500">{row.number}.</span>
+          <span className="py-1 pr-1 text-right text-subtle">{row.number}.</span>
           {renderCell(row.white)}
           {renderCell(row.black)}
         </li>

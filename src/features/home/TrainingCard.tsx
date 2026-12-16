@@ -5,6 +5,8 @@ import { loadPuzzleProgress, savedWeakThemes } from '../../lib/training/puzzles'
 import { PUZZLE_THEMES } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
 import { CoachAvatar } from '../mascot/CoachAvatar';
+import { LinkButton } from '../ui/Button';
+import { PuzzlePieceIcon, TargetIcon } from '../ui/icons';
 
 interface Counts {
   reviews: number;
@@ -52,11 +54,11 @@ export function TrainingCard() {
     : { label: 'Problemas por tema', href: '#/temas' };
 
   return (
-    <section className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-amber-400/30 bg-stone-900 p-5">
+    <section className="mb-6 flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-5">
       <CoachAvatar coach={coach.id} mood={due > 0 ? 'thinking' : 'happy'} size={64} decorative />
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-semibold text-stone-50">Treino do dia</h2>
-        <p className="text-sm text-stone-400">
+        <h2 className="text-lg font-extrabold text-fg">Treino do dia</h2>
+        <p className="mt-1 text-sm text-muted">
           {due > 0
             ? `${parts.join(' e ')} das suas partidas.`
             : counts.total > 0
@@ -69,20 +71,13 @@ export function TrainingCard() {
       </div>
       <div className="flex flex-wrap gap-2">
         {due > 0 && (
-          <a href="#/treino" className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300">
+          <LinkButton variant="primary" href="#/treino" icon={TargetIcon}>
             Começar
-          </a>
+          </LinkButton>
         )}
-        <a
-          href={puzzles.href}
-          className={
-            due > 0
-              ? 'rounded-lg border border-stone-700 px-4 py-2 text-stone-200 hover:border-stone-500'
-              : 'rounded-lg bg-amber-400 px-4 py-2 font-semibold text-stone-900 hover:bg-amber-300'
-          }
-        >
+        <LinkButton variant={due > 0 ? 'secondary' : 'primary'} href={puzzles.href} icon={PuzzlePieceIcon}>
           {puzzles.label}
-        </a>
+        </LinkButton>
       </div>
     </section>
   );
