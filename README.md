@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Revise suas partidas do chess.com com o Stockfish e aprenda com cada erro.</b><br>
-  Extensão do Chrome, de graça, sem conta e sem mandar nada para servidor nenhum.
+  Extensão para Chrome e Edge, de graça, sem conta e sem mandar nada para servidor nenhum.
 </p>
 
 ![Revisão de uma partida: tabuleiro, lista de lances classificados e o Pocotó comemorando um lance brilhante](docs/imagens/revisao.webp)
@@ -44,9 +44,9 @@ O IziChess **só analisa partidas que já acabaram**. Usar ajuda de motor numa p
 
 ## Como instalar
 
-O IziChess não está na Chrome Web Store, então a instalação é manual, com o código daqui do GitHub. Leva uns 10 minutos na primeira vez.
+O IziChess não está nas lojas de extensões, então a instalação é manual, com o código daqui do GitHub. Leva uns 10 minutos na primeira vez.
 
-Você precisa do **Google Chrome** e de um computador razoável: o Stockfish roda na sua máquina e usa quase todos os núcleos do processador enquanto analisa.
+Você precisa do **Google Chrome** ou do **Microsoft Edge** e de um computador razoável: o Stockfish roda na sua máquina e usa quase todos os núcleos do processador enquanto analisa. O Firefox ainda não é suportado.
 
 **1. Instale o Node.js.** Baixe a versão **LTS** em [nodejs.org](https://nodejs.org) e instale com as opções padrão. Ele só é usado para montar a extensão.
 
@@ -66,16 +66,31 @@ npm run build
 
 Se o Windows responder que "a execução de scripts foi desabilitada neste sistema", use `npm.cmd` no lugar de `npm`: `npm.cmd install` e depois `npm.cmd run build`.
 
-**4. Coloque no Chrome.**
+**4. Coloque no navegador.** A pasta de que você vai precisar é `.output\chrome-mv3`, dentro da pasta do IziChess, e serve para os dois navegadores. No Mac, a pasta `.output` fica escondida: aperte <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd> na janela de escolher pasta para ela aparecer.
+
+<details open>
+<summary><b>Chrome</b></summary>
 
 1. Abra `chrome://extensions` na barra de endereço.
 2. Ligue o **Modo do desenvolvedor**, no canto superior direito.
-3. Clique em **Carregar sem compactação** e escolha a pasta `.output\chrome-mv3`, que fica dentro da pasta do IziChess. No Mac, a pasta `.output` fica escondida: aperte <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd> na janela de escolher pasta para ela aparecer.
+3. Clique em **Carregar sem compactação** e escolha a pasta `.output\chrome-mv3`.
 4. Clique no ícone de quebra-cabeça da barra do Chrome e fixe o IziChess (o alfinete), para o Pocotó ficar sempre à mão.
+
+</details>
+
+<details open>
+<summary><b>Edge</b></summary>
+
+1. Abra `edge://extensions` na barra de endereço.
+2. Ligue o **Modo de desenvolvedor**, na coluna da esquerda.
+3. Clique em **Carregar sem pacote** e escolha a pasta `.output\chrome-mv3` (a mesma do Chrome).
+4. Clique no ícone de extensões (a peça de quebra-cabeça) e no olho ao lado do IziChess, para ele aparecer na barra.
+
+</details>
 
 ### Primeiro uso
 
-1. Clique no ícone do IziChess, digite seu usuário do chess.com e clique em **Buscar**.
+1. Clique no ícone do IziChess na barra do navegador, digite seu usuário do chess.com e clique em **Buscar**.
 2. Escolha uma partida, ou use **Analisar em lote** para analisar várias de uma vez.
 3. A análise leva um tempinho, porque o motor está rodando no seu PC. Ela fica salva, e a partida abre na hora da próxima vez.
 
@@ -97,7 +112,7 @@ O coach, o tabuleiro, os sons e a força da análise se ajustam na engrenagem da
 1. **Antes, faça um backup:** Configurações → Seus dados → **Exportar backup**.
 2. Baixe o ZIP de novo e extraia **na mesma pasta**, substituindo os arquivos.
 3. Rode `npm install` e `npm run build` de novo, como no passo 3.
-4. Em `chrome://extensions`, clique em recarregar (↻) no card do IziChess.
+4. Na página de extensões (`chrome://extensions` ou `edge://extensions`), clique em recarregar (↻) no card do IziChess.
 
 Suas análises e seu progresso ficam presos à pasta de onde a extensão foi carregada. Atualizando na mesma pasta, nada se perde. Se você **remover** a extensão ou carregar de outra pasta, ela começa do zero; nesse caso, importe o backup em Configurações → Seus dados → **Importar backup**.
 
@@ -109,7 +124,7 @@ Suas análises e seu progresso ficam presos à pasta de onde a extensão foi car
 
 ## Perguntas frequentes
 
-**Funciona no Edge, no Brave ou no Opera?** Só foi testado no Google Chrome. Navegadores baseados no Chrome costumam aceitar a mesma instalação, mas pode ser que algo não funcione.
+**Funciona no Brave, no Opera ou no Firefox?** Foi testado no Chrome e no Edge. O Brave e o Opera são baseados no Chrome e costumam aceitar a mesma pasta `chrome-mv3`, mas ninguém testou. O Firefox precisa de uma versão própria, que ainda está sendo feita.
 
 **E no Lichess?** Não. O IziChess é feito para o chess.com. O Lichess já tem análise gratuita no próprio site.
 
@@ -131,7 +146,7 @@ npm run build      # gera a extensão em .output/chrome-mv3
 npm test           # testes, incluindo testes com o Stockfish de verdade no Node
 ```
 
-Depois de mudar o código, rode `npm run build` de novo e recarregue (↻) a extensão em `chrome://extensions`.
+Depois de mudar o código, rode `npm run build` de novo e recarregue (↻) a extensão em `chrome://extensions` ou `edge://extensions`.
 
 ### Scripts
 
@@ -210,7 +225,7 @@ Os arquivos do motor não ficam no repositório: o build copia de `node_modules/
 
 ### Por que o manifesto tem `cross_origin_*`
 
-O Stockfish multi-thread usa `SharedArrayBuffer`, que o Chrome só libera em páginas com isolamento de origem cruzada. As chaves `cross_origin_embedder_policy` e `cross_origin_opener_policy` dão esse isolamento às páginas da extensão. Sem elas, o motor multi-thread nem carrega.
+O Stockfish multi-thread usa `SharedArrayBuffer`, que o Chrome e o Edge só liberam em páginas com isolamento de origem cruzada. As chaves `cross_origin_embedder_policy` e `cross_origin_opener_policy` dão esse isolamento às páginas da extensão. Sem elas, o motor multi-thread nem carrega.
 
 ### Permissões
 
@@ -219,7 +234,7 @@ O Stockfish multi-thread usa `SharedArrayBuffer`, que o Chrome só libera em pá
 | `https://api.chess.com/*` | Arquivo público de partidas terminadas |
 | `https://www.chess.com/*` | O botão nas páginas de partida, e saber quem jogou uma partida aberta por ele |
 | `alarms`, `storage` | O número do treino do dia no ícone, recalculado pelo service worker |
-| `unlimitedStorage` | O Chrome não apaga o histórico de análises quando o disco aperta |
+| `unlimitedStorage` | O navegador não apaga o histórico de análises quando o disco aperta |
 
 Nenhuma delas gera aviso na instalação além do acesso ao chess.com.
 
