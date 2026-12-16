@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Pose } from '../../lib/coach/poses';
 import { CoachFigure } from '../coach/CoachFigure';
 import { useCoach } from '../coach/useCoach';
+import { BoardFrame } from '../ui/BoardFrame';
 import { CheckIcon, FireIcon, XIcon } from '../ui/icons';
 import { FULL_QUERY, useMediaQuery } from '../ui/useMediaQuery';
 
@@ -16,9 +17,9 @@ export type SessionResult = 'ok' | 'fail';
 export function TrainingLayout({ board, panel }: { board: ReactNode; panel: ReactNode }) {
   return (
     <div className="grid gap-6 full:grid-cols-[auto_minmax(360px,420px)] full:justify-center">
-      <div className="mx-auto aspect-square w-full max-w-[min(55vh,100%)] overflow-hidden rounded-chip full:w-[min(calc(100vh-10rem),720px)] full:max-w-none">
+      <BoardFrame className="mx-auto aspect-square w-full max-w-[min(55vh,100%)] full:w-[min(calc(100vh-10rem),720px)] full:max-w-none">
         {board}
-      </div>
+      </BoardFrame>
       {panel}
     </div>
   );

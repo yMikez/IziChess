@@ -113,6 +113,33 @@
       drop-shadow(var(--sticker-shadow));
   }
 
+  /* Peças do IziChess: contorno claro fino, como os adesivos dos personagens. */
+  .piece-sticker {
+    filter: drop-shadow(1.5px 0 0 var(--ivory)) drop-shadow(-1.5px 0 0 var(--ivory)) drop-shadow(0 1.5px 0 var(--ivory))
+      drop-shadow(0 -1.5px 0 var(--ivory));
+  }
+
+  /* Moldura do tabuleiro (guia, 2.3): contorno de tinta e sombra dura. */
+  .board-frame {
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-board);
+    overflow: hidden;
+  }
+  /* Tabuleiro 3D (opcional): ele deita a partir da borda de baixo e as peças ficam de pé. */
+  .board-3d {
+    overflow: visible;
+    transform: perspective(1400px) rotateX(30deg);
+    transform-origin: 50% 100%;
+  }
+  .board-3d * {
+    transform-style: preserve-3d;
+  }
+  .board-3d [data-piece] {
+    rotate: x -30deg;
+    transform-origin: 50% 90%;
+  }
+
   /* Botão pressionado afunda um pouco. */
   .press {
     transition-property: transform, translate, background-color, border-color, color;

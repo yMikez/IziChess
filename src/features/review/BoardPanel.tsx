@@ -4,6 +4,8 @@ import type { GameReview, MoveReview } from '../../lib/analysis/types';
 import { formatBarScore } from '../../lib/eval/score';
 import { CLASSIFICATIONS } from './classification';
 import { ClassificationSymbol } from './ClassificationBadge';
+import { LAST_MOVE_STYLE, VARIANT_MOVE_STYLE } from '../ui/board';
+import { BoardFrame, useBoardOptions } from '../ui/BoardFrame';
 
 interface BoardPanelProps {
   review: GameReview;
@@ -13,8 +15,6 @@ interface BoardPanelProps {
   variant?: { fen: string; lastMove?: string };
 }
 
-const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--board-last-move)' };
-const VARIANT_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--info-overlay)' };
 /** A seta do melhor lance leva a cor do lance jogado, a 70%. */
 const ARROW_OPTIONS = { ...defaultArrowOptions, opacity: 0.7 };
 /** Lances bons o bastante para não mostrar "o melhor era". */
@@ -39,14 +39,15 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
       : [];
 
   const badgeSquare = lastMove?.slice(2, 4);
+  const boardOptions = useBoardOptions();
 
   return (
     // Uma coluna: o tabuleiro ocupa no máximo 55% da altura, para o coach caber logo abaixo.
     <div className="flex justify-center gap-3">
       <EvalBar review={review} ply={ply} orientation={orientation} />
-      <div
-        className={`aspect-square w-full max-w-[min(55vh,100%)] overflow-hidden rounded-chip full:max-w-[min(calc(100vh-11rem),760px)] ${
-          variant ? 'ring-2 ring-info/70' : ''
+      <BoardFrame
+        className={`aspect-square w-full max-w-[min(55vh,100%)] full:max-w-[min(calc(100vh-11rem),760px)] ${
+          variant ? 'outline-2 outline-offset-2 outline-info/70' : ''
         }`}
       >
         <Chessboard
@@ -59,8 +60,7 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
             arrows,
             arrowOptions: ARROW_OPTIONS,
             animationDurationInMs: 160,
-            lightSquareStyle: { backgroundColor: 'var(--board-light)' },
-            darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
+            ...boardOptions,
             squareRenderer: ({ square, children }) => (
               <div className="relative size-full" style={squareStyles[square]}>
                 {children}
@@ -69,7 +69,7 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
             ),
           }}
         />
-      </div>
+      </BoardFrame>
     </div>
   );
 }
@@ -100,7 +100,7 @@ function EvalBar({ review, ply, orientation }: BoardPanelProps) {
 
   return (
     <div
-      className="relative w-9 shrink-0 overflow-hidden rounded-chip bg-line"
+      className="relative w-9 shrink-0 overflow-hidden rounded-chip border-2 border-ink bg-line"
       role="img"
       aria-label={evaluation ? `Avaliação ${evaluation.scoreText}` : 'Avaliação pendente'}
     >

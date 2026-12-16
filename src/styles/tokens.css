@@ -100,24 +100,34 @@
   --board-dark: #8fa6b5;
   --board-last-move: rgba(255, 200, 61, 0.45);
   --board-hint: rgba(255, 200, 61, 0.95);
-  /* Coordenadas: legíveis sobre cada casa (≥ 4,5:1 na casa clara). */
+  /* Coordenadas: ≥ 4,5:1 sobre a casa em que estão, em todo tema. */
   --board-coord-on-light: var(--slate);
   --board-coord-on-dark: var(--bg);
 }
 
-:root[data-board='papel'] {
-  --board-light: #efe3c8;
-  --board-dark: #b89a6e;
+/* Os temas valem em qualquer elemento: a raiz (a escolha da pessoa) e as amostras nas configurações. */
+[data-board='marfim'] {
+  --board-light: #f4eee2;
+  --board-dark: #8fa6b5;
   --board-last-move: rgba(255, 200, 61, 0.45);
   --board-coord-on-light: var(--slate);
   --board-coord-on-dark: var(--bg);
 }
 
-:root[data-board='noite'] {
+[data-board='papel'] {
+  --board-light: #efe3c8;
+  --board-dark: #b89a6e;
+  --board-last-move: rgba(255, 200, 61, 0.45);
+  /* O ardósia fica em 4,47:1 no bege: a coordenada usa o fundo. */
+  --board-coord-on-light: var(--bg);
+  --board-coord-on-dark: var(--bg);
+}
+
+[data-board='noite'] {
   --board-light: #c9d3d8;
   --board-dark: #4c6b7a;
   --board-last-move: rgba(255, 200, 61, 0.5);
-  --board-coord-on-light: var(--slate);
+  --board-coord-on-light: var(--bg);
   --board-coord-on-dark: var(--ivory);
 }
 

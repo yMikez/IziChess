@@ -7,6 +7,7 @@ import { database } from '../../lib/storage/db';
 import { badgeEnabled, refreshBadge, setBadgeEnabled } from '../../lib/training/badge';
 import { loadPuzzleProgress } from '../../lib/training/puzzles';
 import { CoachPicker } from '../coach/CoachPicker';
+import { BoardCard } from './BoardCard';
 import { downloadText } from '../review/ExportPanel';
 import { Button } from '../ui/Button';
 import { DownloadSimpleIcon, InfoIcon, TrashIcon, UploadSimpleIcon } from '../ui/icons';
@@ -24,6 +25,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
       <div className="space-y-6">
         <UsernameCard />
         <CoachPicker />
+        <BoardCard />
         <StrengthCard />
         <BadgeCard />
         <DataCard />

@@ -26,7 +26,8 @@ import { savedWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
 import { CoachFigure } from '../coach/CoachFigure';
-import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
+import { HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
+import { useBoardOptions } from '../ui/BoardFrame';
 import { Button, LinkButton } from '../ui/Button';
 import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LightbulbIcon, PlayIcon } from '../ui/icons';
 import { AttemptMarks, TrainingLayout, TrainingPanel, type SessionResult } from './TrainingPanel';
@@ -176,6 +177,7 @@ function ExerciseView({
   const [feedback, setFeedback] = useState<Feedback>({ pose: 'neutro', paragraphs: [] });
   const [line, setLine] = useState<{ positions: LinePosition[]; step: number } | null>(null);
   const { warmUp, winAfterMove } = useEngineCheck();
+  const boardOptions = useBoardOptions();
   const flash = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -369,7 +371,7 @@ function ExerciseView({
         allowDrawingArrows: false,
         arrows,
         animationDurationInMs: 160,
-        ...BOARD_SQUARES,
+        ...boardOptions,
         squareRenderer: ({ square, children }) => (
           <div className="relative size-full" style={squareStyles[square]}>
             {children}

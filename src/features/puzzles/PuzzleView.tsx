@@ -12,7 +12,8 @@ import {
   solverColor,
   type Puzzle,
 } from '../../lib/training/puzzles';
-import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE } from '../ui/board';
+import { HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE } from '../ui/board';
+import { useBoardOptions } from '../ui/BoardFrame';
 import { Button } from '../ui/Button';
 import { ArrowRightIcon, EyeIcon, LightbulbIcon } from '../ui/icons';
 import { TrainingLayout, TrainingPanel, type SessionResult } from '../training/TrainingPanel';
@@ -49,6 +50,7 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
   const [selected, setSelected] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
   const [pose, setPose] = useState<Pose>('neutro');
+  const boardOptions = useBoardOptions();
   const [message, setMessage] = useState<string[]>([]);
   const failed = useRef(false);
   const reported = useRef(false);
@@ -203,7 +205,7 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
         onSquareClick,
         allowDrawingArrows: false,
         animationDurationInMs: 200,
-        ...BOARD_SQUARES,
+        ...boardOptions,
         squareRenderer: ({ square, children }) => (
           <div className="relative size-full" style={squareStyles[square]}>
             {children}
