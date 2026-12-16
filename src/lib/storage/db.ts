@@ -57,3 +57,24 @@ export function openDatabase(factory: IDBFactory = indexedDB, name = DB_NAME): P
     req.onblocked = () => reject(new Error('O banco local está aberto numa versão antiga em outra aba.'));
   });
 }
+
+let shared: Promise<IDBDatabase> | undefined;
+
+/** O banco das páginas da extensão, aberto uma vez e dividido por todas as partes. */
+export function database(): Promise<IDBDatabase> {
+  if (!shared) {
+    const opening = openDatabase().then((db) => {
+      // Outra aba subiu a versão do esquema e esta conexão fechou: a próxima chamada abre de novo.
+      db.addEventListener('versionchange', () => {
+        if (shared === opening) shared = undefined;
+      });
+      return db;
+    });
+    // Se abrir falhar, a próxima chamada tenta de novo.
+    opening.catch(() => {
+      if (shared === opening) shared = undefined;
+    });
+    shared = opening;
+  }
+  return shared;
+}

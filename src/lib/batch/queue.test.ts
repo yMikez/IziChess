@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { estimateRemaining, formatDuration } from './queue';
+import { estimateRemaining, formatDuration, freshItems } from './queue';
+
+describe('freshItems', () => {
+  const analyzed = new Set(['c', 'e']);
+  const isAnalyzed = (id: string) => analyzed.has(id);
+
+  it('pega as mais recentes até a primeira já analisada', () => {
+    expect(freshItems(['a', 'b', 'c', 'd', 'e'], isAnalyzed)).toEqual(['a', 'b']);
+    expect(freshItems(['a', 'b', 'c'], isAnalyzed, 1)).toEqual(['a']);
+  });
+
+  it('não sugere nada sem uma analisada como referência, ou com a mais recente já analisada', () => {
+    expect(freshItems(['a', 'b'], isAnalyzed)).toEqual([]);
+    expect(freshItems(['c', 'a'], isAnalyzed)).toEqual([]);
+  });
+});
 
 describe('fila do lote', () => {
   it('estima o tempo pela média das partidas já feitas', () => {

@@ -8,9 +8,11 @@ import { syncExercises } from '../../lib/training/sync';
 import { BoardPanel } from './BoardPanel';
 import { CoachPanel } from './CoachPanel';
 import { EvalGraph } from './EvalGraph';
+import { ExportPanel } from './ExportPanel';
 import { MoveList } from './MoveList';
 import { PlayerSummary } from './PlayerSummary';
-import { useGameAnalysis, type AnalysisState } from './useGameAnalysis';
+import { STRENGTHS } from '../../lib/analysis/strength';
+import { useGameAnalysis, type AnalysisState, type Reanalyze } from './useGameAnalysis';
 
 interface ReviewPageProps {
   game: ParsedGame;
@@ -236,6 +238,7 @@ export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white
             <MoveList review={review} selectedPly={ply} onSelect={go} />
           </section>
           <PlayerSummary review={review} phases={insights.phases} />
+          {analysis.phase === 'done' && <ExportPanel review={review} />}
         </div>
       </div>
     </div>
@@ -282,25 +285,37 @@ function VariantBar({ variant, onStep, onClose }: { variant: Variant; onStep: (d
 
 const savedDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-function AnalysisStatus({ analysis }: { analysis: AnalysisState & { reanalyze: () => void } }) {
-  const { phase, done, total, error, savedAt } = analysis;
+function AnalysisStatus({ analysis }: { analysis: AnalysisState & { reanalyze: Reanalyze } }) {
+  const { phase, done, total, error, savedAt, strength } = analysis;
+  // A força só aparece quando foge do padrão.
+  const strengthText = strength && strength !== 'standard' ? ` · ${STRENGTHS[strength].label.toLowerCase()}` : '';
   const text = {
     loading: 'Carregando o motor…',
     quick: `Análise rápida · ${done} de ${total} posições`,
     deep: `Refinando os lances importantes · ${done} de ${total}`,
-    done: savedAt ? `Análise salva em ${savedDate.format(savedAt).replace('.', '')}` : 'Análise completa',
+    done: (savedAt ? `Análise salva em ${savedDate.format(savedAt).replace('.', '')}` : 'Análise completa') + strengthText,
     error: `Falhou: ${error}`,
   }[phase];
   const fraction = phase === 'done' ? 1 : total ? done / total : 0;
 
   return (
-    <div className="ml-auto w-72" role="status">
-      <div className={`mb-1 flex justify-end gap-2 text-xs ${phase === 'error' ? 'text-rose-300' : 'text-stone-400'}`}>
+    <div className="ml-auto w-96 max-w-full" role="status">
+      <div className={`mb-1 flex justify-end gap-x-2 text-xs ${phase === 'error' ? 'text-rose-300' : 'text-stone-400'}`}>
         <span>{text}</span>
-        {(savedAt || phase === 'error') && (
+        {phase === 'done' && strength !== 'deep' && (
           <button
             type="button"
-            onClick={analysis.reanalyze}
+            onClick={() => analysis.reanalyze('deep')}
+            title="Roda o Stockfish de novo nesta partida, pensando o dobro em cada posição"
+            className="shrink-0 whitespace-nowrap text-amber-300 hover:underline"
+          >
+            Analisar mais fundo
+          </button>
+        )}
+        {phase === 'error' && (
+          <button
+            type="button"
+            onClick={() => analysis.reanalyze()}
             title="Roda o Stockfish de novo nesta partida"
             className="text-amber-300 hover:underline"
           >

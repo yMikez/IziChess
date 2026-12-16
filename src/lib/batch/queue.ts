@@ -47,3 +47,16 @@ export function formatDuration(ms: number): string {
   const rest = minutes % 60;
   return rest ? `~${hours} h ${rest} min` : `~${hours} h`;
 }
+
+/** Teto do "Analisar as novas", o mesmo do maior lote. */
+export const MAX_FRESH = 50;
+
+/**
+ * As partidas novas de uma lista da mais recente para a mais antiga: as que
+ * vêm antes da primeira já analisada. Sem nenhuma analisada na lista, não há
+ * como saber o que é novo.
+ */
+export function freshItems<T>(items: T[], isAnalyzed: (item: T) => boolean, max = MAX_FRESH): T[] {
+  const first = items.findIndex(isAnalyzed);
+  return first > 0 ? items.slice(0, Math.min(first, max)) : [];
+}

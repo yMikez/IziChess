@@ -1,7 +1,8 @@
 import { DEFAULT_ANALYSIS_SETTINGS, type AnalysisSettings } from '../analysis/analyzer';
 import type { GameReview, PositionEval } from '../analysis/types';
 import type { ParsedGame } from '../chess/game';
-import { done, openDatabase, request, STORES } from './db';
+import { parseGameUrl } from '../chesscom/api';
+import { database, done, request, STORES } from './db';
 
 /**
  * Formato das avaliações guardadas. Mudou o que o analisador grava (não as
@@ -49,7 +50,13 @@ export async function gameKey(game: ParsedGame): Promise<string> {
 }
 
 /** O registro que vai para o banco depois de analisar uma partida. */
-export function analysisRecord(key: string, pgn: string, review: GameReview, now = Date.now()): SavedAnalysis {
+export function analysisRecord(
+  key: string,
+  pgn: string,
+  review: GameReview,
+  now = Date.now(),
+  settings: AnalysisSettings = DEFAULT_ANALYSIS_SETTINGS,
+): SavedAnalysis {
   const { headers } = review;
   return {
     key,
@@ -68,7 +75,7 @@ export function analysisRecord(key: string, pgn: string, review: GameReview, now
       accuracy: review.accuracy,
     },
     evals: review.evals as PositionEval[],
-    settings: DEFAULT_ANALYSIS_SETTINGS,
+    settings,
     analyzedAt: now,
   };
 }
@@ -108,6 +115,20 @@ export class AnalysisStore {
     return records.filter((record) => record.format === ANALYSIS_FORMAT);
   }
 
+  /**
+   * Partidas do chess.com já analisadas, como "live/123" (pelo cabeçalho Link
+   * do PGN). Lê só o resumo de cada registro.
+   */
+  async chessComIds(): Promise<Set<string>> {
+    const records = await this.all();
+    const ids = new Set<string>();
+    for (const record of records) {
+      const ref = record.summary.link ? parseGameUrl(record.summary.link) : null;
+      if (ref) ids.add(`${ref.kind}/${ref.id}`);
+    }
+    return ids;
+  }
+
   /** As análises mais recentes primeiro. */
   async recent(limit = 20): Promise<SavedAnalysis[]> {
     const db = await this.db;
@@ -132,6 +153,6 @@ let shared: AnalysisStore | undefined;
 
 /** O banco das páginas da extensão, aberto uma vez. */
 export function analysisStore(): AnalysisStore {
-  shared ??= new AnalysisStore(openDatabase());
+  shared ??= new AnalysisStore(database());
   return shared;
 }

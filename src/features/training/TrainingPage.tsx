@@ -5,6 +5,7 @@ import { formatLine, playLine, toPtSan, uciLineToSan, type LinePosition } from '
 import { explainSolution } from '../../lib/coach/explain';
 import type { PocotoMood } from '../../lib/mascot/pocoto';
 import { exerciseStore } from '../../lib/storage/exercises';
+import { refreshBadge } from '../../lib/training/badge';
 import {
   afterAttempt,
   dailyQueue,
@@ -195,6 +196,7 @@ function ExerciseView({
     setExercise(next);
     void exerciseStore()
       .put(next)
+      .then(() => refreshBadge())
       .catch((error) => console.warn('[IziChess] não deu para salvar o progresso', error));
   };
 

@@ -1,5 +1,5 @@
 import type { Exercise } from '../training/exercises';
-import { done, openDatabase, request, STORES } from './db';
+import { database, done, request, STORES } from './db';
 
 /** Exercícios do "Refaça seus erros" no banco local, com o progresso de cada um. */
 export class ExerciseStore {
@@ -47,6 +47,6 @@ export class ExerciseStore {
 let shared: ExerciseStore | undefined;
 
 export function exerciseStore(): ExerciseStore {
-  shared ??= new ExerciseStore(openDatabase());
+  shared ??= new ExerciseStore(database());
   return shared;
 }

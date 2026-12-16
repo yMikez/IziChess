@@ -67,4 +67,14 @@ describe('AnalysisStore', () => {
     expect(all).toHaveLength(1);
     expect(all[0]!.summary.white).toBe('Nova');
   });
+
+  it('sabe quais partidas do chess.com já foram analisadas', async () => {
+    const store = freshStore();
+    const summary = (link?: string) => ({ summary: { white: 'A', black: 'B', plies: 1, accuracy: {}, link } });
+    await store.put(record('a', 1, summary('https://www.chess.com/game/live/123')));
+    await store.put(record('b', 2, summary('https://www.chess.com/game/daily/456')));
+    await store.put(record('c', 3, summary('https://lichess.org/abc')));
+    await store.put(record('d', 4, summary()));
+    expect([...(await store.chessComIds())].sort()).toEqual(['daily/456', 'live/123']);
+  });
 });

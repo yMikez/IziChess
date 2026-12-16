@@ -16,6 +16,10 @@ export default defineConfig({
     description: 'Análise instrutiva das suas partidas terminadas do chess.com.',
     // Sem popup: o clique no ícone abre a aba de análise (ver background.ts).
     action: { default_title: 'Abrir o IziChess' },
+    // alarms + storage: o número do treino do dia no ícone, recalculado pelo
+    // service worker. unlimitedStorage: o Chrome não apaga o histórico de
+    // análises quando o disco aperta. Nenhuma das três gera aviso na instalação.
+    permissions: ['alarms', 'storage', 'unlimitedStorage'],
     // api.chess.com: arquivo público de partidas terminadas.
     // www.chess.com: botão nas páginas de partida e o endpoint que diz quem jogou.
     host_permissions: ['https://api.chess.com/*', 'https://www.chess.com/*'],

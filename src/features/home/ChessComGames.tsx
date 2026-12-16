@@ -11,7 +11,8 @@ import {
 } from '../../lib/chesscom/api';
 import { formatTimeControl, formatWhen, TIME_CLASS_LABELS } from '../../lib/chesscom/format';
 import { savedUsername, saveUsername } from '../../lib/chesscom/settings';
-import type { BatchItem } from '../../lib/batch/queue';
+import { freshItems, MAX_FRESH, type BatchItem } from '../../lib/batch/queue';
+import { analysisStore } from '../../lib/storage/analyses';
 
 const PAGE = 15;
 
@@ -22,6 +23,7 @@ interface ChessComGamesProps {
 }
 
 const BATCH_SIZES = [5, 10, 20, 50];
+const gameId = (game: GameSummary) => `${game.kind}/${game.id}`;
 
 /** "vs Fulano (1600) · Blitz 3+2 · há 2 h". */
 function batchTitle(game: GameSummary, username: string): string {
@@ -47,6 +49,19 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
   const [error, setError] = useState<string | null>(null);
   // Ignora respostas de uma busca que já foi substituída por outra.
   const requestId = useRef(0);
+  // Partidas do chess.com que já têm análise salva ("live/123").
+  const [analyzed, setAnalyzed] = useState<ReadonlySet<string>>(new Set());
+
+  useEffect(() => {
+    let active = true;
+    analysisStore()
+      .chessComIds()
+      .then((ids) => active && setAnalyzed(ids))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   /** Busca meses até ter pelo menos `wanted` partidas (ou acabar o arquivo). */
   const fill = useCallback(async (state: ListState, wanted: number, id: number): Promise<ListState | null> => {
@@ -107,6 +122,9 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
     }
   };
 
+  const toBatch = (games: GameSummary[], username: string): BatchItem[] =>
+    games.map((game) => ({ id: gameId(game), title: batchTitle(game, username), pgn: game.pgn }));
+
   /** Busca as N partidas mais recentes (pode precisar de mais meses) e manda para o lote. */
   const analyzeLatest = async () => {
     if (!list) return;
@@ -117,13 +135,7 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
       const filled = await fill(list, batchSize, id);
       if (!filled) return;
       setList(filled);
-      onAnalyzeBatch(
-        filled.games.slice(0, batchSize).map((game) => ({
-          id: `${game.kind}/${game.id}`,
-          title: batchTitle(game, filled.username),
-          pgn: game.pgn,
-        })),
-      );
+      onAnalyzeBatch(toBatch(filled.games.slice(0, batchSize), filled.username));
     } catch (caught) {
       if (id === requestId.current) setError((caught as Error).message);
     } finally {
@@ -138,6 +150,7 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
   }, [search]);
 
   const games = list?.games.slice(0, visible) ?? [];
+  const fresh = list ? freshItems(list.games, (game) => analyzed.has(gameId(game))) : [];
   const hasMore = list !== null && (list.games.length > visible || list.nextMonth < list.months.length);
 
   return (
@@ -176,6 +189,24 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
         <p className="mt-4 text-sm text-stone-400">Nenhuma partida de xadrez clássico no arquivo de {list.username}.</p>
       )}
 
+      {fresh.length > 0 && list && (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-sm text-stone-200">
+          <span>
+            {fresh.length === 1
+              ? '1 partida nova desde a última análise.'
+              : `${fresh.length >= MAX_FRESH ? `${MAX_FRESH} ou mais` : fresh.length} partidas novas desde a última análise.`}
+          </span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => onAnalyzeBatch(toBatch(fresh, list.username))}
+            className="ml-auto rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-stone-900 hover:bg-amber-300 disabled:opacity-40"
+          >
+            {fresh.length === 1 ? 'Analisar a nova' : `Analisar as ${Math.min(fresh.length, MAX_FRESH)} novas`}
+          </button>
+        </div>
+      )}
+
       {games.length > 0 && list && (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-stone-800 bg-stone-950/40 px-3 py-2 text-sm text-stone-300">
           <span>Analisar as últimas</span>
@@ -207,8 +238,8 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
       {games.length > 0 && list && (
         <ul className="mt-3 divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-800">
           {games.map((game) => (
-            <li key={`${game.kind}/${game.id}`}>
-              <GameRow game={game} username={list.username} onOpen={() => onOpen(game)} />
+            <li key={gameId(game)}>
+              <GameRow game={game} username={list.username} analyzed={analyzed.has(gameId(game))} onOpen={() => onOpen(game)} />
             </li>
           ))}
         </ul>
@@ -235,7 +266,15 @@ const OUTCOME_STYLES: Record<Outcome, { label: string; className: string }> = {
   draw: { label: 'Empate', className: 'bg-stone-800 text-stone-300 ring-stone-700' },
 };
 
-function GameRow({ game, username, onOpen }: { game: GameSummary; username: string; onOpen: () => void }) {
+interface GameRowProps {
+  game: GameSummary;
+  username: string;
+  /** Já tem análise salva: abre na hora. */
+  analyzed: boolean;
+  onOpen: () => void;
+}
+
+function GameRow({ game, username, analyzed, onOpen }: GameRowProps) {
   const playedWhite = game.white.username.toLowerCase() === username;
   const me = playedWhite ? game.white : game.black;
   const opponent = playedWhite ? game.black : game.white;
@@ -270,7 +309,14 @@ function GameRow({ game, username, onOpen }: { game: GameSummary; username: stri
         <span className="block text-stone-300">
           {TIME_CLASS_LABELS[game.timeClass] ?? game.timeClass} · {formatTimeControl(game.timeControl)}
         </span>
-        <span className="block">{formatWhen(game.endTime)}</span>
+        <span className="block">
+          {analyzed && (
+            <span className="mr-1.5 text-emerald-400" title="Já analisada: abre na hora">
+              ✓ analisada ·
+            </span>
+          )}
+          {formatWhen(game.endTime)}
+        </span>
       </span>
     </button>
   );

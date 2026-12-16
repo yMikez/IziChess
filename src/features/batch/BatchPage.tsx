@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { analyzeGame } from '../../lib/analysis/analyzer';
+import { analysisSettings } from '../../lib/analysis/strength';
 import { loadOpeningBook } from '../../lib/analysis/book';
 import { buildReview, computeStaticFacts } from '../../lib/analysis/review';
 import type { GameReview } from '../../lib/analysis/types';
@@ -61,6 +62,7 @@ export function BatchPage({ onOpenPgn, onBack }: BatchPageProps) {
     (async () => {
       const store = analysisStore();
       const book = await loadOpeningBook();
+      const settings = analysisSettings();
       for (const [index, item] of items.entries()) {
         if (abort.signal.aborted) break;
         update(index, { status: 'analyzing', phase: 'loading', done: 0, total: 0 });
@@ -80,10 +82,11 @@ export function BatchPage({ onOpenPgn, onBack }: BatchPageProps) {
               game,
               engine,
               book,
+              settings,
               signal: abort.signal,
               onProgress: ({ phase, done, total }) => update(index, { status: 'analyzing', phase, done, total }),
             });
-            await store.put(analysisRecord(key, item.pgn, review));
+            await store.put(analysisRecord(key, item.pgn, review, Date.now(), settings));
             setDurations((current) => [...current, performance.now() - started]);
           }
           const exercises = await syncExercises(review, key);
