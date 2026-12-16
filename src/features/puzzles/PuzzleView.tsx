@@ -12,17 +12,18 @@ import {
   solverColor,
   type Puzzle,
 } from '../../lib/training/puzzles';
-import { useCoach } from '../coach/useCoach';
-import { CoachFigure } from '../coach/CoachFigure';
 import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE } from '../ui/board';
 import { Button } from '../ui/Button';
 import { ArrowRightIcon, EyeIcon, LightbulbIcon } from '../ui/icons';
+import { TrainingLayout, TrainingPanel, type SessionResult } from '../training/TrainingPanel';
 
 interface PuzzleViewProps {
   puzzle: Puzzle;
   /** Chamado uma vez por problema: `ok` só se resolveu sem dica nem erro. */
   onResult: (ok: boolean) => void;
   onNext: () => void;
+  /** Os problemas já feitos nesta sessão. */
+  results: SessionResult[];
   /** O que aparece no rodapé (nível, variação). */
   footer?: string;
 }
@@ -39,8 +40,7 @@ function apply(fen: string, uci: string): string {
 }
 
 /** Um problema do Lichess: o adversário joga, você acha a sequência. */
-export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps) {
-  const [coach] = useCoach();
+export function PuzzleView({ puzzle, onResult, onNext, results, footer }: PuzzleViewProps) {
   const color = solverColor(puzzle);
   const [phase, setPhase] = useState<Phase>('intro');
   const [step, setStep] = useState(1);
@@ -191,69 +191,58 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
   const title =
     phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : phase === 'intro' ? 'O adversário joga…' : `${toMove} jogam`;
 
-  return (
-    <div className="grid gap-6 full:grid-cols-[minmax(0,auto)_minmax(360px,1fr)]">
-      <div className="min-w-0">
-        <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-chip">
-          <Chessboard
-            options={{
-              id: 'izichess-puzzle',
-              position: fen,
-              boardOrientation: color === 'w' ? 'white' : 'black',
-              allowDragging: phase === 'playing',
-              canDragPiece: ({ piece }) => piece.pieceType[0] === color,
-              onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
-              onSquareClick,
-              allowDrawingArrows: false,
-              animationDurationInMs: 200,
-              ...BOARD_SQUARES,
-              squareRenderer: ({ square, children }) => (
-                <div className="relative size-full" style={squareStyles[square]}>
-                  {children}
-                </div>
-              ),
-            }}
-          />
-        </div>
-      </div>
-
-      <section className="h-fit rounded-card border border-line bg-surface p-4" aria-live="polite">
-        <div className="flex items-start gap-3">
-          <CoachFigure coach={coach.id} pose={pose} size={64} decorative />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-md font-extrabold text-fg">{title}</h2>
-            <p className="mt-1 text-md text-muted">
-              {color === 'w' ? 'Você está de brancas.' : 'Você está de pretas.'} Ache a melhor sequência depois do lance do
-              adversário.
-            </p>
-            {message.map((paragraph) => (
-              <p key={paragraph} className="mt-2 text-md text-fg">
-                {paragraph}
-              </p>
-            ))}
+  const board = (
+    <Chessboard
+      options={{
+        id: 'izichess-puzzle',
+        position: fen,
+        boardOrientation: color === 'w' ? 'white' : 'black',
+        allowDragging: phase === 'playing',
+        canDragPiece: ({ piece }) => piece.pieceType[0] === color,
+        onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
+        onSquareClick,
+        allowDrawingArrows: false,
+        animationDurationInMs: 200,
+        ...BOARD_SQUARES,
+        squareRenderer: ({ square, children }) => (
+          <div className="relative size-full" style={squareStyles[square]}>
+            {children}
           </div>
-        </div>
+        ),
+      }}
+    />
+  );
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {(phase === 'playing' || phase === 'intro') && (
-            <>
-              <Button icon={LightbulbIcon} onClick={showHint} disabled={hint || phase !== 'playing'}>
-                Dica
-              </Button>
-              <Button variant="ghost" icon={EyeIcon} onClick={reveal} disabled={phase !== 'playing'}>
-                Mostrar solução
-              </Button>
-            </>
-          )}
-          {(phase === 'solved' || phase === 'revealed') && (
-            <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
-              Próximo problema
-            </Button>
-          )}
-        </div>
+  const actions =
+    phase === 'solved' || phase === 'revealed' ? (
+      <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
+        Próximo problema
+      </Button>
+    ) : (
+      <>
+        <Button icon={LightbulbIcon} onClick={showHint} disabled={hint || phase !== 'playing'}>
+          Dica
+        </Button>
+        <Button variant="ghost" icon={EyeIcon} onClick={reveal} disabled={phase !== 'playing'}>
+          Mostrar solução
+        </Button>
+      </>
+    );
 
-        {footer && <p className="mt-4 border-t border-line pt-3 text-sm text-subtle">{footer}</p>}
-      </section>
-    </div>
+  return (
+    <TrainingLayout
+      board={board}
+      panel={
+        <TrainingPanel
+          pose={pose}
+          title={title}
+          prompt={`${color === 'w' ? 'Você está de brancas.' : 'Você está de pretas.'} Ache a melhor sequência depois do lance do adversário.`}
+          messages={message}
+          actions={actions}
+          results={results}
+          footer={footer}
+        />
+      }
+    />
   );
 }

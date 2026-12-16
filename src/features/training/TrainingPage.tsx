@@ -29,6 +29,7 @@ import { CoachFigure } from '../coach/CoachFigure';
 import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
 import { Button, LinkButton } from '../ui/Button';
 import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LightbulbIcon, PlayIcon } from '../ui/icons';
+import { AttemptMarks, TrainingLayout, TrainingPanel, type SessionResult } from './TrainingPanel';
 import { useEngineCheck } from './useEngineCheck';
 
 interface TrainingPageProps {
@@ -68,7 +69,11 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
   const [nextReview, setNextReview] = useState<number | undefined>();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [session, setSession] = useState({ solved: 0, revealed: 0 });
+  const [results, setResults] = useState<SessionResult[]>([]);
+  const session = {
+    solved: results.filter((result) => result === 'ok').length,
+    revealed: results.filter((result) => result === 'fail').length,
+  };
   const [total, setTotal] = useState(0);
   const link = useMemo(puzzleLink, []);
 
@@ -142,9 +147,8 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
         <ExerciseView
           key={`${exercise.id}-${index}`}
           exercise={exercise}
-          onResult={(result) =>
-            setSession((current) => ({ ...current, [result]: current[result] + 1 }))
-          }
+          results={results}
+          onResult={(result) => setResults((current) => [...current, result === 'solved' ? 'ok' : 'fail'])}
           onNext={() => setIndex((current) => current + 1)}
         />
       )}
@@ -154,10 +158,12 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
 
 function ExerciseView({
   exercise: initial,
+  results,
   onResult,
   onNext,
 }: {
   exercise: Exercise;
+  results: SessionResult[];
   onResult: (result: 'solved' | 'revealed') => void;
   onNext: () => void;
 }) {
@@ -170,7 +176,6 @@ function ExerciseView({
   const [feedback, setFeedback] = useState<Feedback>({ pose: 'neutro', paragraphs: [] });
   const [line, setLine] = useState<{ positions: LinePosition[]; step: number } | null>(null);
   const { warmUp, winAfterMove } = useEngineCheck();
-  const [coach] = useCoach();
   const flash = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -351,103 +356,94 @@ function ExerciseView({
     ? formatLine(exercise.fen, uciLineToSan(exercise.fen, exercise.lines[0].moves.slice(0, 8)))
     : '';
 
-  return (
-    <div className="grid gap-6 full:grid-cols-[minmax(0,auto)_minmax(380px,1fr)]">
-      <div className="min-w-0">
-        <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-chip">
-          <Chessboard
-            options={{
-              id: 'izichess-training',
-              position: boardFen,
-              boardOrientation: exercise.color === 'w' ? 'white' : 'black',
-              allowDragging: phase === 'playing' && !line,
-              canDragPiece: ({ piece }) => piece.pieceType[0] === exercise.color,
-              onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
-              onSquareClick,
-              allowDrawingArrows: false,
-              arrows,
-              animationDurationInMs: 160,
-              ...BOARD_SQUARES,
-              squareRenderer: ({ square, children }) => (
-                <div className="relative size-full" style={squareStyles[square]}>
-                  {children}
-                </div>
-              ),
-            }}
-          />
-        </div>
-      </div>
-
-      <section className="h-fit rounded-card border border-line bg-surface p-4" aria-live="polite">
-        <div className="flex items-start gap-3">
-          <CoachFigure coach={coach.id} pose={feedback.pose} size={64} decorative />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-md font-extrabold text-fg">
-              {phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : `${toMove} jogam`}
-            </h2>
-            <p className="mt-1 text-md text-muted">{promptFor(exercise)}</p>
-            {feedback.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="mt-2 text-md text-fg">
-                {paragraph}
-              </p>
-            ))}
+  const board = (
+    <Chessboard
+      options={{
+        id: 'izichess-training',
+        position: boardFen,
+        boardOrientation: exercise.color === 'w' ? 'white' : 'black',
+        allowDragging: phase === 'playing' && !line,
+        canDragPiece: ({ piece }) => piece.pieceType[0] === exercise.color,
+        onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
+        onSquareClick,
+        allowDrawingArrows: false,
+        arrows,
+        animationDurationInMs: 160,
+        ...BOARD_SQUARES,
+        squareRenderer: ({ square, children }) => (
+          <div className="relative size-full" style={squareStyles[square]}>
+            {children}
           </div>
-        </div>
+        ),
+      }}
+    />
+  );
 
-        <div className="mt-4 flex items-center gap-2 text-sm text-subtle" aria-label="Tentativas">
-          {Array.from({ length: MAX_ATTEMPTS }, (_, attempt) => (
-            <span
-              key={attempt}
-              className={`size-2.5 rounded-full ${attempt < exercise.progress.misses ? 'bg-danger' : 'bg-line'}`}
-            />
-          ))}
-          <span className="ml-1">
-            {exercise.progress.misses} de {MAX_ATTEMPTS} tentativas erradas
-            {hintLevel > 0 && ` · ${hintLevel} ${hintLevel === 1 ? 'dica' : 'dicas'}`}
-          </span>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {(phase === 'playing' || phase === 'checking') && (
-            <>
-              <Button icon={LightbulbIcon} onClick={showHint} disabled={hintLevel >= 2 || phase !== 'playing'}>
-                {hintLevel === 0 ? 'Dica: qual peça?' : 'Dica: para onde?'}
-              </Button>
-              <Button variant="ghost" icon={EyeIcon} onClick={reveal} disabled={phase !== 'playing'}>
-                Mostrar solução
-              </Button>
-            </>
-          )}
-          {(phase === 'solved' || phase === 'revealed') && (
-            <>
-              <Button icon={PlayIcon} onClick={playSolution} title={solutionLine}>
-                Ver a linha
-              </Button>
-              <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
-                Próximo exercício
-              </Button>
-            </>
-          )}
-          {phase === 'playing' && (
-            <Button variant="ghost" className="ml-auto" onClick={onNext}>
-              Pular
-            </Button>
-          )}
-        </div>
-
-        {line && (
-          <p className="mt-3 font-num text-sm text-info">
-            {formatLine(exercise.fen, line.positions.slice(0, Math.max(1, line.step)).map((position) => position.san))}
-          </p>
+  const actions =
+    phase === 'solved' || phase === 'revealed' ? (
+      <>
+        <Button icon={PlayIcon} onClick={playSolution} title={solutionLine}>
+          Ver a linha
+        </Button>
+        <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
+          Próximo exercício
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button icon={LightbulbIcon} onClick={showHint} disabled={hintLevel >= 2 || phase !== 'playing'}>
+          {hintLevel === 0 ? 'Dica: qual peça?' : 'Dica: para onde?'}
+        </Button>
+        <Button variant="ghost" icon={EyeIcon} onClick={reveal} disabled={phase !== 'playing'}>
+          Mostrar solução
+        </Button>
+        {phase === 'playing' && (
+          <Button variant="ghost" className="ml-auto" onClick={onNext}>
+            Pular
+          </Button>
         )}
+      </>
+    );
 
-        <p className="mt-4 border-t border-line pt-3 text-sm text-subtle">
-          {game.white} × {game.black}
-          {game.date && !game.date.includes('?') && ` · ${game.date}`} · lance {moveNumber}
-          {game.opening && ` · ${game.opening}`}
+  const status = (
+    <>
+      <AttemptMarks misses={exercise.progress.misses} max={MAX_ATTEMPTS}>
+        <span>
+          <span className="font-num">{exercise.progress.misses}</span> de <span className="font-num">{MAX_ATTEMPTS}</span>{' '}
+          tentativas erradas
+          {hintLevel > 0 && ` · ${hintLevel} ${hintLevel === 1 ? 'dica' : 'dicas'}`}
+        </span>
+      </AttemptMarks>
+      {line && (
+        <p className="mt-3 font-num text-sm text-info">
+          {formatLine(exercise.fen, line.positions.slice(0, Math.max(1, line.step)).map((position) => position.san))}
         </p>
-      </section>
-    </div>
+      )}
+    </>
+  );
+
+  return (
+    <TrainingLayout
+      board={board}
+      panel={
+        <TrainingPanel
+          pose={feedback.pose}
+          title={phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : `${toMove} jogam`}
+          prompt={promptFor(exercise)}
+          messages={feedback.paragraphs}
+          status={status}
+          actions={actions}
+          results={results}
+          footer={
+            <>
+              {game.white} × {game.black}
+              {game.date && !game.date.includes('?') && ` · ${game.date}`} · lance {moveNumber}
+              {game.opening && ` · ${game.opening}`}
+            </>
+          }
+        />
+      }
+    />
   );
 }
 

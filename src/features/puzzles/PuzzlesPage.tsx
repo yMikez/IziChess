@@ -16,12 +16,13 @@ import {
 } from '../../lib/training/puzzles';
 import { PUZZLE_THEME_ORDER, PUZZLE_THEMES, weakThemes, type PuzzleTheme } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
-import { CoachFigure } from '../coach/CoachFigure';
+import { CoachFigure, Figure } from '../coach/CoachFigure';
 import { Button, LinkButton } from '../ui/Button';
 import { ArrowLeftIcon, PuzzlePieceIcon } from '../ui/icons';
 import { ProgressBar } from '../ui/Layout';
 import { stagger } from '../ui/motion';
 import { PuzzleView } from './PuzzleView';
+import type { SessionResult } from '../training/TrainingPanel';
 
 interface PuzzlesPageProps {
   theme?: PuzzleTheme;
@@ -168,10 +169,16 @@ function Session({
   weak: PuzzleTheme[];
   onProgress: (progress: PuzzleProgress) => void;
 }) {
-  const [coach] = useCoach();
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const [current, setCurrent] = useState<Puzzle | undefined>(() => nextPuzzle(puzzles, progress));
-  const [session, setSession] = useState({ solved: 0, failed: 0 });
+  const [results, setResults] = useState<SessionResult[]>([]);
+  const session = useMemo(
+    () => ({
+      solved: results.filter((result) => result === 'ok').length,
+      failed: results.filter((result) => result === 'fail').length,
+    }),
+    [results],
+  );
   const [delta, setDelta] = useState<number | null>(null);
 
   useEffect(() => {
@@ -187,15 +194,14 @@ function Session({
   const footer = useMemo(() => {
     if (!current) return undefined;
     const parts = [`Problema ${current.id} do Lichess · rating ${current.rating}`];
-    if (session.solved + session.failed > 0) parts.push(`nesta sessão: ${session.solved} de primeira, ${session.failed} com ajuda`);
     if (delta !== null) parts.push(`nível ${delta >= 0 ? '+' : '−'}${Math.abs(delta)}`);
     return parts.join(' · ');
-  }, [current, session, delta]);
+  }, [current, delta]);
 
   if (!current) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
-        <CoachFigure coach={coach.id} pose="vitoria" size={112} className="mb-4" decorative />
+        <Figure art="elenco/rei-pulando" size={144} alt="" className="mb-4" />
         <h2 className="text-lg font-extrabold text-fg">Você passou por todos os problemas deste tema!</h2>
         <p className="mt-2 text-md text-muted">Os que errou voltam em alguns dias. Enquanto isso, que tal outro tema?</p>
         <LinkButton variant="primary" href="#/temas" icon={PuzzlePieceIcon} className="mt-6">
@@ -210,11 +216,12 @@ function Session({
       key={current.id}
       puzzle={current}
       footer={footer}
+      results={results}
       onResult={(ok) => {
         const next = recordResult(progress, current, ok);
         setDelta(next.rating - progress.rating);
         onProgress(next);
-        setSession((value) => (ok ? { ...value, solved: value.solved + 1 } : { ...value, failed: value.failed + 1 }));
+        setResults((current) => [...current, ok ? 'ok' : 'fail']);
       }}
       onNext={() => {
         const exclude = new Set(seen).add(current.id);

@@ -20,6 +20,7 @@ export {
   CopyIcon,
   DownloadSimpleIcon,
   EyeIcon,
+  FireIcon,
   FlagIcon,
   GearSixIcon,
   HouseIcon,
