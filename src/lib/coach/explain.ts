@@ -6,9 +6,8 @@ import { analyzeLine, captures, type FoundMotif, type LineAnalysis, type MateSha
 import type { Motif, PieceRef } from '../tactics/motifs';
 import { opposite, Position } from '../tactics/position';
 import { COACHES, fill, GLOSSARY, HABITS, type Coach, type MistakeKind } from './coaches';
+import { poseForClassification, type Pose } from './poses';
 import { describeTrade, isFeminine, joinList, mateIn, pick, pieceAt, pieceName, possessive, withArticle } from './words';
-
-export type Mood = 'celebrate' | 'happy' | 'neutral' | 'thinking' | 'worried' | 'shocked';
 
 /** Uma linha que o tabuleiro pode animar. */
 export interface ShowLine {
@@ -20,7 +19,8 @@ export interface ShowLine {
 export interface Explanation {
   paragraphs: string[];
   lines: ShowLine[];
-  mood: Mood;
+  /** Como o coach reage ao lance (src/lib/coach/poses.ts). */
+  pose: Pose;
   /** Motivos que sustentam o texto, para testes e depuração. */
   motifs: Motif['type'][];
   /** Nos lances ruins: que tipo de erro foi (para o perfil e os hábitos). */
@@ -54,19 +54,6 @@ export interface MoveInput {
 }
 
 const BAD: Classification[] = ['inaccuracy', 'mistake', 'blunder', 'miss'];
-const MOODS: Record<Classification, Mood> = {
-  brilliant: 'celebrate',
-  great: 'celebrate',
-  best: 'happy',
-  excellent: 'happy',
-  good: 'neutral',
-  book: 'neutral',
-  forced: 'neutral',
-  inaccuracy: 'thinking',
-  mistake: 'worried',
-  miss: 'worried',
-  blunder: 'shocked',
-};
 
 /** Ordem de importância quando a mesma jogada tem mais de um motivo. */
 const PRIORITY: Motif['type'][] = [
@@ -375,7 +362,7 @@ function evalText(text: string): string {
 export function explainMove(input: MoveInput, coach: Coach = COACHES.pocoto): Explanation {
   const { move } = input;
   const seed = move.ply;
-  const mood = MOODS[move.classification];
+  const pose = poseForClassification(move.classification);
   const moveSan = toPtSan(move.san);
   const lines: ShowLine[] = [];
   const motifs: Motif['type'][] = [];
@@ -424,13 +411,13 @@ export function explainMove(input: MoveInput, coach: Coach = COACHES.pocoto): Ex
       paragraphs.push(`Avaliação: ${evalText(input.evalBefore)} com o melhor lance, ${evalText(input.evalAfter)} depois de ${moveSan}.`);
     }
     if (coach.habits && HABITS[habit]) paragraphs.push(HABITS[habit]!);
-    return { paragraphs, lines, mood, motifs, mistake: habit };
+    return { paragraphs, lines, pose, motifs, mistake: habit };
   }
 
   if (move.san.endsWith('#')) {
     const shape = analyzeLine(input.fenBefore, [move.uci]).mate?.shape ?? null;
     paragraphs.push(`${pick(coach.checkmate, seed)}${mateShapeText(shape)}`);
-    return { paragraphs, lines, mood: 'celebrate', motifs };
+    return { paragraphs, lines, pose: 'vitoria', motifs };
   }
 
   // Lances bons: o que o lance faz, olhando a linha que ele abre.
@@ -475,7 +462,7 @@ export function explainMove(input: MoveInput, coach: Coach = COACHES.pocoto): Ex
   if (input.reply?.length) {
     lines.push({ label: 'Continuação', fen: input.fenAfter, moves: input.reply.slice(0, length) });
   }
-  return { paragraphs, lines, mood, motifs };
+  return { paragraphs, lines, pose, motifs };
 }
 
 /** Peça capturada pelo lance jogado, se houver. */

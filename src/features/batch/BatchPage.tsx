@@ -12,7 +12,7 @@ import { startFullEngine } from '../../lib/engine/start';
 import { analysisRecord, analysisStore, gameKey } from '../../lib/storage/analyses';
 import { syncExercises } from '../../lib/training/sync';
 import { useCoach } from '../coach/useCoach';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from '../coach/CoachFigure';
 import { Button, LinkButton } from '../ui/Button';
 import { StopIcon, TargetIcon, UserIcon } from '../ui/icons';
 import { PageHeader, ProgressBar } from '../ui/Layout';
@@ -146,7 +146,7 @@ export function BatchPage({ onOpenPgn, onBack }: BatchPageProps) {
 
       {items.length > 0 && (
         <div className="mb-5 flex items-center gap-4 rounded-card border border-line bg-surface p-4">
-          <CoachAvatar coach={coach.id} mood={running ? 'analyzing' : exercises > 0 ? 'celebrate' : 'happy'} size={64} />
+          <CoachFigure coach={coach.id} pose={running ? 'analisando' : exercises > 0 ? 'dica' : 'melhor'} size={64} decorative />
           <div className="min-w-0 flex-1">
             <p className="text-sm text-fg">
               {running

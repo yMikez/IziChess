@@ -1,5 +1,5 @@
 import { COACH_ORDER, COACHES } from '../../lib/coach/coaches';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from './CoachFigure';
 import { Card, choiceClass } from '../ui/Layout';
 import { useCoach } from './useCoach';
 
@@ -21,7 +21,7 @@ export function CoachPicker() {
               onClick={() => choose(id)}
               className={choiceClass(selected, 'flex flex-col items-center text-center')}
             >
-              <CoachAvatar coach={id} mood={selected ? 'happy' : 'neutral'} size={72} decorative />
+              <CoachFigure coach={id} pose={selected ? 'ola' : 'neutro'} size={72} decorative />
               <span className="mt-2 text-md font-semibold text-fg">{coach.name}</span>
               <span className="text-sm font-semibold text-muted">{coach.level}</span>
               <span className="mt-1 text-sm leading-snug text-subtle">{coach.tagline}</span>

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard';
 import { toPtSan } from '../../lib/chess/notation';
 import { explainSolution } from '../../lib/coach/explain';
-import type { PocotoMood } from '../../lib/mascot/pocoto';
+import type { Pose } from '../../lib/coach/poses';
 import {
   checkPuzzleMove,
   puzzleMate,
@@ -13,7 +13,7 @@ import {
   type Puzzle,
 } from '../../lib/training/puzzles';
 import { useCoach } from '../coach/useCoach';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from '../coach/CoachFigure';
 import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE } from '../ui/board';
 import { Button } from '../ui/Button';
 import { ArrowRightIcon, EyeIcon, LightbulbIcon } from '../ui/icons';
@@ -48,7 +48,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
   const [lastMove, setLastMove] = useState<string | undefined>();
   const [selected, setSelected] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
-  const [mood, setMood] = useState<PocotoMood>('thinking');
+  const [pose, setPose] = useState<Pose>('neutro');
   const [message, setMessage] = useState<string[]>([]);
   const failed = useRef(false);
   const reported = useRef(false);
@@ -83,7 +83,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
 
   const finish = (solved: boolean) => {
     setPhase(solved ? 'solved' : 'revealed');
-    setMood(solved ? 'celebrate' : 'neutral');
+    setPose(solved ? 'acertou' : 'neutro');
     report(solved && !failed.current);
   };
 
@@ -107,7 +107,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
     if (verdict.kind === 'wrong') {
       failed.current = true;
       report(false);
-      setMood('worried');
+      setPose('errou');
       setMessage([`${toPtSan(verdict.san)} não é o lance. Tente de novo, ou peça uma dica.`]);
       setPhase('waiting');
       later(WRONG_FLASH_MS, () => {
@@ -127,7 +127,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
       finish(true);
       return true;
     }
-    setMood('happy');
+    setPose('melhor');
     setMessage([`Isso, ${toPtSan(verdict.san)}! Agora o adversário responde… continue.`]);
     setPhase('waiting');
     later(REPLY_MS, () => {
@@ -136,7 +136,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
       setLastMove(verdict.reply);
       setStep(step + 2);
       setPhase('playing');
-      setMood('thinking');
+      setPose('neutro');
     });
     return true;
   };
@@ -154,7 +154,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
     failed.current = true;
     report(false);
     setHint(true);
-    setMood('thinking');
+    setPose('dica');
     setMessage(['Dica: a peça marcada é a que joga agora.']);
   };
 
@@ -219,7 +219,7 @@ export function PuzzleView({ puzzle, onResult, onNext, footer }: PuzzleViewProps
 
       <section className="h-fit rounded-card border border-line bg-surface p-4" aria-live="polite">
         <div className="flex items-start gap-3">
-          <CoachAvatar key={`${phase}-${mood}`} coach={coach.id} mood={mood} size={64} />
+          <CoachFigure coach={coach.id} pose={pose} size={64} decorative />
           <div className="min-w-0 flex-1">
             <h2 className="text-md font-extrabold text-fg">{title}</h2>
             <p className="mt-1 text-md text-muted">

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Chessboard } from 'react-chessboard';
 import { formatLine, playLine, toPtSan, uciLineToSan, type LinePosition } from '../../lib/chess/notation';
 import { explainSolution } from '../../lib/coach/explain';
-import type { PocotoMood } from '../../lib/mascot/pocoto';
+import type { Pose } from '../../lib/coach/poses';
 import { exerciseStore } from '../../lib/storage/exercises';
 import { refreshBadge } from '../../lib/training/badge';
 import {
@@ -25,7 +25,7 @@ import {
 import { savedWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from '../coach/CoachFigure';
 import { BOARD_SQUARES, HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
 import { Button, LinkButton } from '../ui/Button';
 import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LightbulbIcon, PlayIcon } from '../ui/icons';
@@ -40,7 +40,7 @@ interface TrainingPageProps {
 type Phase = 'playing' | 'checking' | 'solved' | 'revealed';
 
 interface Feedback {
-  mood: PocotoMood;
+  pose: Pose;
   paragraphs: string[];
 }
 
@@ -108,11 +108,11 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
         )}
       </header>
 
-      {loadError && <EmptyState mood="worried" title="Não deu para abrir os exercícios." text={loadError} onBack={onBack} />}
-      {!loadError && queue === null && <EmptyState mood="analyzing" title="Carregando os exercícios…" />}
+      {loadError && <EmptyState pose="erro" title="Não deu para abrir os exercícios." text={loadError} onBack={onBack} />}
+      {!loadError && queue === null && <EmptyState pose="analisando" title="Carregando os exercícios…" />}
       {queue?.length === 0 && total === 0 && (
         <EmptyState
-          mood="sleeping"
+          pose="vazio"
           title="Nenhum erro para refazer."
           text="Analise uma partida sua: os erros, erros graves e chances perdidas viram exercícios aqui. Enquanto isso, treine com problemas."
           onBack={onBack}
@@ -121,7 +121,7 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
       )}
       {queue?.length === 0 && total > 0 && (
         <EmptyState
-          mood="happy"
+          pose="dormindo"
           title="Nada para revisar hoje."
           text={`${nextReview ? `A próxima revisão é ${whenText(nextReview)}. ` : ''}Que tal uns problemas enquanto isso?`}
           onBack={onBack}
@@ -130,7 +130,7 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
       )}
       {finished && queue.length > 0 && (
         <EmptyState
-          mood="celebrate"
+          pose="vitoria"
           title={gameKey ? 'Você passou por todos os exercícios!' : 'Treino de hoje feito!'}
           text={`Nesta rodada: ${session.solved} ${session.solved === 1 ? 'resolvido' : 'resolvidos'}, ${session.revealed} com a solução mostrada.${gameKey ? '' : ' Cada acerto de primeira aumenta o intervalo até a próxima revisão (1, 3, 7, 30 dias); com ajuda ou erro, volta amanhã.'}`}
           onBack={onBack}
@@ -167,7 +167,7 @@ function ExerciseView({
   const [lastMove, setLastMove] = useState<string | undefined>();
   const [selected, setSelected] = useState<string | null>(null);
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
-  const [feedback, setFeedback] = useState<Feedback>({ mood: 'thinking', paragraphs: [] });
+  const [feedback, setFeedback] = useState<Feedback>({ pose: 'neutro', paragraphs: [] });
   const [line, setLine] = useState<{ positions: LinePosition[]; step: number } | null>(null);
   const { warmUp, winAfterMove } = useEngineCheck();
   const [coach] = useCoach();
@@ -206,7 +206,7 @@ function ExerciseView({
       const firstTry = progress.misses === 0 && hintLevel === 0;
       const isBest = exercise.lines[0]?.moves[0] === uci;
       setFeedback({
-        mood: 'celebrate',
+        pose: 'acertou',
         paragraphs: [
           `${firstTry ? 'De primeira!' : 'Isso!'} ${toPtSan(verdict.san)} ${isBest ? 'é o lance do motor.' : `também serve: fica a ${pct(verdict.loss)} do melhor.`}`,
           ...(isBest
@@ -229,7 +229,7 @@ function ExerciseView({
       setPhase('revealed');
       onResult('revealed');
       setFeedback({
-        mood: 'neutral',
+        pose: 'neutro',
         paragraphs: [why, `A solução era ${solution.san}.`, ...(solution.text ? [solution.text] : [])],
       });
       flash.current = setTimeout(() => {
@@ -241,7 +241,7 @@ function ExerciseView({
 
     const left = MAX_ATTEMPTS - progress.misses;
     setFeedback({
-      mood: 'worried',
+      pose: 'errou',
       paragraphs: [why, `Tente de novo: ${left} ${left === 1 ? 'tentativa' : 'tentativas'} antes da solução.`],
     });
     setPhase('checking');
@@ -270,11 +270,11 @@ function ExerciseView({
       return true;
     }
     setPhase('checking');
-    setFeedback({ mood: 'analyzing', paragraphs: [`Conferindo ${toPtSan(verdict.san)} com o Stockfish…`] });
+    setFeedback({ pose: 'analisando', paragraphs: [`Conferindo ${toPtSan(verdict.san)} com o Stockfish…`] });
     winAfterMove(verdict.fenAfter)
       .then((win) => resolve(judgeByEval(exercise, verdict.san, win) as Exclude<MoveVerdict, { kind: 'illegal' | 'unknown' }>, uci))
       .catch((error: Error) => {
-        setFeedback({ mood: 'worried', paragraphs: [`Não deu para conferir o lance: ${error.message}`] });
+        setFeedback({ pose: 'erro', paragraphs: [`Não deu para conferir o lance: ${error.message}`] });
         setFen(exercise.fen);
         setLastMove(undefined);
         setPhase('playing');
@@ -299,14 +299,14 @@ function ExerciseView({
     if (!hint) return;
     setHintLevel(level);
     save({ ...exercise, progress: { ...exercise.progress, hints: level } });
-    setFeedback({ mood: 'thinking', paragraphs: [`Dica: ${hint.text}`] });
+    setFeedback({ pose: 'dica', paragraphs: [`Dica: ${hint.text}`] });
   };
 
   const reveal = () => {
     save({ ...exercise, progress: revealProgress(exercise.progress) });
     setPhase('revealed');
     onResult('revealed');
-    setFeedback({ mood: 'neutral', paragraphs: [`A solução era ${solution.san}.`, ...(solution.text ? [solution.text] : [])] });
+    setFeedback({ pose: 'neutro', paragraphs: [`A solução era ${solution.san}.`, ...(solution.text ? [solution.text] : [])] });
   };
 
   const playSolution = useCallback(() => {
@@ -380,7 +380,7 @@ function ExerciseView({
 
       <section className="h-fit rounded-card border border-line bg-surface p-4" aria-live="polite">
         <div className="flex items-start gap-3">
-          <CoachAvatar key={`${phase}-${feedback.mood}`} coach={coach.id} mood={feedback.mood} size={64} />
+          <CoachFigure coach={coach.id} pose={feedback.pose} size={64} decorative />
           <div className="min-w-0 flex-1">
             <h2 className="text-md font-extrabold text-fg">
               {phase === 'solved' ? 'Resolvido!' : phase === 'revealed' ? 'Solução' : `${toMove} jogam`}
@@ -452,14 +452,14 @@ function ExerciseView({
 }
 
 function EmptyState({
-  mood,
+  pose,
   title,
   text,
   onBack,
   action,
   link,
 }: {
-  mood: PocotoMood;
+  pose: Pose;
   title: string;
   text?: string;
   onBack?: () => void;
@@ -469,7 +469,7 @@ function EmptyState({
   const [coach] = useCoach();
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
-      <CoachAvatar coach={coach.id} mood={mood} size={112} className="mb-4" decorative />
+      <CoachFigure coach={coach.id} pose={pose} size={112} className="mb-4" decorative />
       <h2 className="text-lg font-extrabold text-fg">{title}</h2>
       {text && <p className="mt-2 text-md text-muted">{text}</p>}
       <div className="mt-6 flex flex-wrap justify-center gap-3">

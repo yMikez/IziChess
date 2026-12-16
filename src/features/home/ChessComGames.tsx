@@ -16,6 +16,7 @@ import { analysisStore } from '../../lib/storage/analyses';
 import { Button } from '../ui/Button';
 import { CheckIcon, MagnifyingGlassIcon, StackIcon } from '../ui/icons';
 import { Card } from '../ui/Layout';
+import { stagger } from '../ui/motion';
 
 const PAGE = 15;
 
@@ -237,8 +238,8 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
 
       {games.length > 0 && list && (
         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card border border-line">
-          {games.map((game) => (
-            <li key={gameId(game)}>
+          {games.map((game, index) => (
+            <li key={gameId(game)} className="anim-rise" style={stagger(index)}>
               <GameRow game={game} username={list.username} analyzed={analyzed.has(gameId(game))} onOpen={() => onOpen(game)} />
             </li>
           ))}

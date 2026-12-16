@@ -4,7 +4,7 @@ import { dailyQueue, isMastered } from '../../lib/training/exercises';
 import { loadPuzzleProgress, savedWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from '../coach/CoachFigure';
 import { LinkButton } from '../ui/Button';
 import { PuzzlePieceIcon, TargetIcon } from '../ui/icons';
 
@@ -55,7 +55,7 @@ export function TrainingCard() {
 
   return (
     <section className="mb-6 flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-5">
-      <CoachAvatar coach={coach.id} mood={due > 0 ? 'thinking' : 'happy'} size={64} decorative />
+      <CoachFigure coach={coach.id} pose={due > 0 ? 'dica' : 'melhor'} size={64} decorative />
       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-extrabold text-fg">Treino do dia</h2>
         <p className="mt-1 text-sm text-muted">

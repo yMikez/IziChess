@@ -1,7 +1,7 @@
-import type { Mood } from '../coach/explain';
 
 /** As caras do Pocotó: as do coach e mais duas de estado. */
-export type PocotoMood = Mood | 'analyzing' | 'sleeping';
+// O SVG antigo só serve ao botão no chess.com e aos ícones até a etapa 8 do guia de design.
+export type PocotoMood = 'celebrate' | 'happy' | 'neutral' | 'thinking' | 'worried' | 'shocked' | 'analyzing' | 'sleeping';
 
 export const POCOTO_MOODS: PocotoMood[] = [
   'happy',

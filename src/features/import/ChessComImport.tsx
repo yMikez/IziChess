@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { locateGame, type GameKind, type LocateResult } from '../../lib/chesscom/api';
 import { savedUsername } from '../../lib/chesscom/settings';
-import type { PocotoMood } from '../../lib/mascot/pocoto';
-import { Pocoto } from '../mascot/Pocoto';
+import type { Pose } from '../../lib/coach/poses';
+import { CoachFigure } from '../coach/CoachFigure';
 import { Button } from '../ui/Button';
 import { ArrowClockwiseIcon, HouseIcon } from '../ui/icons';
 
@@ -16,11 +16,11 @@ interface ChessComImportProps {
 
 type State = { status: 'searching' } | { status: 'error'; message: string } | Exclude<LocateResult, { status: 'found' }>;
 
-const IMPORT_MOODS: Record<State['status'], PocotoMood> = {
-  searching: 'analyzing',
-  'not-archived': 'thinking',
-  'unknown-players': 'thinking',
-  error: 'worried',
+const IMPORT_POSES: Record<State['status'], Pose> = {
+  searching: 'analisando',
+  'not-archived': 'imprecisao',
+  'unknown-players': 'imprecisao',
+  error: 'erro',
 };
 
 /**
@@ -58,7 +58,7 @@ export function ChessComImport({ kind, id, onOpenPgn, onBack }: ChessComImportPr
 
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
-      <Pocoto mood={IMPORT_MOODS[state.status]} size={96} className="mb-6" decorative />
+      <CoachFigure coach="pocoto" pose={IMPORT_POSES[state.status]} size={96} className="mb-6" decorative />
       <Message state={state} />
       {state.status !== 'searching' && (
         <div className="mt-6 flex gap-3">

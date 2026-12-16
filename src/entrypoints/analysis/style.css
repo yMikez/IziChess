@@ -130,6 +130,119 @@
   }
 }
 
+/*
+ * Movimento (guia, seção 6): só transform e opacity, durações dos tokens.
+ * Com prefers-reduced-motion, tokens.css zera as durações e os componentes
+ * nem disparam as animações chamativas.
+ */
+@layer components {
+  /* A pose que sai encolhe e some. A que entra, o balanço e a tremida são montados em CoachFigure. */
+  .anim-pose-out {
+    animation: pose-out var(--dur-fast) var(--ease-out) both;
+  }
+  /* Selo da classificação: aparece com um pulinho. */
+  .anim-pop {
+    animation: pop var(--dur-slow) var(--ease-spring) both;
+  }
+  /* Cards entram subindo 8 px, um depois do outro (--i = posição). */
+  .anim-rise {
+    animation: rise var(--dur-base) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  /* O texto do coach aparece inteiro, sem "digitar". */
+  .anim-fade {
+    animation: fade var(--dur-base) var(--ease-out) both;
+  }
+  /* Uma estrela do brilhante: sai do centro até (--dx, --dy) e some. */
+  .anim-star {
+    animation: star var(--dur-burst) var(--ease-out) both;
+  }
+}
+
+@keyframes bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -6px;
+  }
+}
+@keyframes pose-in {
+  from {
+    scale: 1.05;
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    rotate: -3deg;
+  }
+  40%,
+  80% {
+    rotate: 3deg;
+  }
+}
+@keyframes pose-out {
+  to {
+    scale: 0.9;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.1;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 8px;
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes star {
+  0% {
+    translate: 0 0;
+    scale: 0.4;
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx) var(--dy);
+    scale: 1;
+    opacity: 0;
+  }
+}
+
+/* Troca de tela: um fade curto (View Transitions). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* As peças deslizam até a casa e quicam no fim. */
 [data-piece] {
   transition-timing-function: var(--ease-spring) !important;

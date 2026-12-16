@@ -41,7 +41,7 @@ describe('explainMove', () => {
         bestLine: ['f8g8'],
       }),
     );
-    expect(explanation.mood).toBe('shocked');
+    expect(explanation.pose).toBe('erro-grave');
     expect(explanation.motifs).toContain('fork');
     expect(explanation.paragraphs[0]).toContain('Ce6+ é um garfo: o cavalo ataca seu rei e sua dama ao mesmo tempo.');
     expect(explanation.paragraphs[0]).toContain('No fim, você perde a dama.');
@@ -91,7 +91,7 @@ describe('explainMove', () => {
         reply: ['f8g8', 'e6c7'],
       }),
     );
-    expect(explanation.mood).toBe('happy');
+    expect(explanation.pose).toBe('melhor');
     expect(explanation.paragraphs[1]).toBe(
       'Ce6+ é um garfo: o cavalo ataca o rei e a dama ao mesmo tempo. No fim, você ganha a dama.',
     );
@@ -105,7 +105,7 @@ describe('explainMove', () => {
       fenAfter: positions[31]!.fen,
       reply: ['d7b8', 'd1d8'],
     });
-    expect(explanation.mood).toBe('celebrate');
+    expect(explanation.pose).toBe('brilhante');
     expect(explanation.paragraphs).toEqual(['Que lance! Db8+ entrega a dama de propósito.', 'E força mate em 2 lances.']);
   });
 });

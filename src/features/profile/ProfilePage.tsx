@@ -14,7 +14,9 @@ import {
 import { saveWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES, THEME_FOR_MISTAKE, weakThemes } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from '../coach/CoachFigure';
+import type { CoachId } from '../../lib/coach/coaches';
+import type { Pose } from '../../lib/coach/poses';
 import { Button, LinkButton } from '../ui/Button';
 import { HouseIcon, PuzzlePieceIcon, TargetIcon } from '../ui/icons';
 import { Card, PageHeader } from '../ui/Layout';
@@ -102,23 +104,23 @@ export function ProfilePage({ onOpenPgn, onBack }: ProfilePageProps) {
       />
 
       {state.status === 'no-user' && (
-        <Notice coach={coach.id} mood="thinking">
+        <Notice coach={coach.id} pose="dica">
           Para montar o seu perfil, o IziChess precisa saber quem é você no chess.com. Busque suas partidas na página
           inicial: o usuário fica salvo.
         </Notice>
       )}
       {state.status === 'loading' && (
-        <Notice coach={coach.id} mood="analyzing">
+        <Notice coach={coach.id} pose="analisando">
           Lendo suas partidas{state.total ? `… ${state.done} de ${state.total}` : '…'}
         </Notice>
       )}
       {state.status === 'error' && (
-        <Notice coach={coach.id} mood="worried">
+        <Notice coach={coach.id} pose="erro">
           Não deu para ler as análises salvas: {state.message}
         </Notice>
       )}
       {state.status === 'ready' && state.profile.games.length === 0 && (
-        <Notice coach={coach.id} mood="sleeping">
+        <Notice coach={coach.id} pose="vazio">
           Ainda não há partidas suas analisadas. Na página inicial, em "Suas partidas do chess.com", use "Analisar as
           últimas partidas de uma vez" e volte aqui.
         </Notice>
@@ -131,10 +133,10 @@ export function ProfilePage({ onOpenPgn, onBack }: ProfilePageProps) {
   );
 }
 
-function Notice({ coach, mood, children }: { coach: Parameters<typeof CoachAvatar>[0]['coach']; mood: Parameters<typeof CoachAvatar>[0]['mood']; children: ReactNode }) {
+function Notice({ coach, pose, children }: { coach: CoachId; pose: Pose; children: ReactNode }) {
   return (
     <div className="flex items-center gap-4 rounded-card border border-line bg-surface p-5">
-      <CoachAvatar coach={coach} mood={mood} size={64} decorative />
+      <CoachFigure coach={coach} pose={pose} size={64} decorative />
       <p className="min-w-0 flex-1 text-md text-fg">{children}</p>
       <LinkButton href="#/" size="sm" icon={HouseIcon}>
         Início
@@ -151,7 +153,7 @@ function ProfileView({
 }: {
   profile: Profile;
   highlights: ReturnType<typeof profileHighlights>;
-  coachId: Parameters<typeof CoachAvatar>[0]['coach'];
+  coachId: CoachId;
   onOpen: (game: GameFacts) => void;
 }) {
   const { overall } = profile;
@@ -162,7 +164,7 @@ function ProfileView({
   return (
     <div className="space-y-5">
       <section className="flex items-start gap-4 rounded-card border border-line bg-surface p-5">
-        <CoachAvatar coach={coachId} mood={highlights.length ? 'thinking' : 'happy'} size={72} decorative />
+        <CoachFigure coach={coachId} pose={highlights.length ? 'dica' : 'melhor'} size={72} decorative />
         <div className="min-w-0 flex-1 space-y-2 text-md text-fg">
           {highlights.length ? (
             highlights.map((item) => <p key={item.kind}>{item.text}</p>)

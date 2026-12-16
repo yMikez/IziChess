@@ -16,10 +16,11 @@ import {
 } from '../../lib/training/puzzles';
 import { PUZZLE_THEME_ORDER, PUZZLE_THEMES, weakThemes, type PuzzleTheme } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
-import { CoachAvatar } from '../mascot/CoachAvatar';
+import { CoachFigure } from '../coach/CoachFigure';
 import { Button, LinkButton } from '../ui/Button';
 import { ArrowLeftIcon, PuzzlePieceIcon } from '../ui/icons';
 import { ProgressBar } from '../ui/Layout';
+import { stagger } from '../ui/motion';
 import { PuzzleView } from './PuzzleView';
 
 interface PuzzlesPageProps {
@@ -112,7 +113,7 @@ function ThemeGrid({ set, progress, weak }: { set: PuzzleSet; progress: PuzzlePr
   return (
     <>
       <div className="mb-5 flex items-center gap-4 rounded-card border border-line bg-surface p-4">
-        <CoachAvatar coach={coach.id} mood={weak.length ? 'thinking' : 'happy'} size={56} decorative />
+        <CoachFigure coach={coach.id} pose={weak.length ? 'dica' : 'neutro'} size={56} decorative />
         <p className="min-w-0 flex-1 text-md text-fg">
           {weak.length
             ? `Pelas suas partidas, comece por ${weak.map((theme) => PUZZLE_THEMES[theme].label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' e $1')}: são os erros que mais se repetem.`
@@ -120,10 +121,10 @@ function ThemeGrid({ set, progress, weak }: { set: PuzzleSet; progress: PuzzlePr
         </p>
       </div>
       <ul className="grid gap-3 half:grid-cols-2 full:grid-cols-3">
-        {ordered.map((theme) => {
+        {ordered.map((theme, index) => {
           const stats = themeStats(set[theme], progress);
           return (
-            <li key={theme}>
+            <li key={theme} className="anim-rise" style={stagger(index)}>
               <a
                 href={`#/temas/${theme}`}
                 className="press block h-full rounded-card border border-line bg-surface p-4 hover:border-subtle hover:bg-surface-2"
@@ -194,7 +195,7 @@ function Session({
   if (!current) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
-        <CoachAvatar coach={coach.id} mood="celebrate" size={112} className="mb-4" decorative />
+        <CoachFigure coach={coach.id} pose="vitoria" size={112} className="mb-4" decorative />
         <h2 className="text-lg font-extrabold text-fg">Você passou por todos os problemas deste tema!</h2>
         <p className="mt-2 text-md text-muted">Os que errou voltam em alguns dias. Enquanto isso, que tal outro tema?</p>
         <LinkButton variant="primary" href="#/temas" icon={PuzzlePieceIcon} className="mt-6">

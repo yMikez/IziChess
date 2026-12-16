@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Pocoto } from '../mascot/Pocoto';
+import { CoachFigure } from '../coach/CoachFigure';
 import { Button, LinkButton } from '../ui/Button';
 import { ArrowClockwiseIcon, HouseIcon } from '../ui/icons';
 
@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
     if (!error) return this.props.children;
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center px-6 py-20 text-center" role="alert">
-        <Pocoto mood="shocked" size={112} decorative />
+        <CoachFigure coach="pocoto" pose="erro-grave" size={112} decorative />
         <h1 className="mt-4 font-title text-xl text-fg">Ih, tropecei aqui.</h1>
         <p className="mt-2 text-md text-muted">
           Esta tela deu um erro que eu não esperava. Suas análises e seu progresso estão guardados; nada se perdeu.

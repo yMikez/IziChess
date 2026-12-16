@@ -4,7 +4,7 @@ import { saveBatch } from '../../lib/batch/queue';
 import { ChessComGames } from './ChessComGames';
 import { RecentAnalyses } from './RecentAnalyses';
 import { TrainingCard } from './TrainingCard';
-import { Pocoto } from '../mascot/Pocoto';
+import { CoachFigure } from '../coach/CoachFigure';
 import { Button, IconLink, LinkButton } from '../ui/Button';
 import { GearSixIcon, MagnifyingGlassIcon, UserIcon } from '../ui/icons';
 import { Card } from '../ui/Layout';
@@ -23,7 +23,7 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <header className="mb-10 flex items-center gap-4">
-        <Pocoto mood="happy" size={72} />
+        <CoachFigure coach="pocoto" pose="ola" size={72} decorative />
         <div className="min-w-0 flex-1">
           <h1 className="font-title text-xl text-fg">IziChess</h1>
           <p className="text-md text-subtle">Revise suas partidas com o Stockfish e aprenda com cada lance.</p>

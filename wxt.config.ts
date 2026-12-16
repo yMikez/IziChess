@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
+import { prepareCharacters } from './scripts/personagens';
 import { ENGINE_FLAVORS } from './src/lib/engine/flavors';
 
 const STOCKFISH_BIN = resolve(import.meta.dirname, 'node_modules/stockfish/bin');
@@ -35,7 +36,7 @@ export default defineConfig({
   hooks: {
     // Copia os motores direto do node_modules para o build, em vez de guardar
     // ~200 MB de binários no repositório.
-    'build:publicAssets': (_wxt, files) => {
+    'build:publicAssets': async (_wxt, files) => {
       for (const flavor of Object.values(ENGINE_FLAVORS)) {
         for (const file of [flavor.script, flavor.wasm]) {
           files.push({ absoluteSrc: resolve(STOCKFISH_BIN, file), relativeDest: `engine/${file}` });
@@ -45,6 +46,8 @@ export default defineConfig({
         absoluteSrc: resolve(import.meta.dirname, 'node_modules/stockfish/Copying.txt'),
         relativeDest: 'engine/COPYING-stockfish.txt',
       });
+      // Pocotó, elenco, peças e logo em @360 e @160, feitos das mestras de 720 px.
+      files.push(...(await prepareCharacters(import.meta.dirname)));
     },
   },
 });

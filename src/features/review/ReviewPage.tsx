@@ -34,7 +34,8 @@ interface ReviewPageProps {
   game: ParsedGame;
   /** O PGN original, guardado com a análise para reabrir pelo histórico. */
   pgn: string;
-  orientation?: 'white' | 'black';
+  /** O lado de quem treina, quando a partida é dele: o tabuleiro abre desse lado. */
+  side?: 'white' | 'black';
   onBack: () => void;
 }
 
@@ -59,13 +60,13 @@ declare global {
   }
 }
 
-export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white', onBack }: ReviewPageProps) {
+export function ReviewPage({ game, pgn, side, onBack }: ReviewPageProps) {
   const analysis = useGameAnalysis(game, pgn);
   const full = useMediaQuery(FULL_QUERY);
   const { review } = analysis;
   const lastPly = review.positions.length - 1;
   const [ply, setPly] = useState(0);
-  const [orientation, setOrientation] = useState(initialOrientation);
+  const [orientation, setOrientation] = useState<'white' | 'black'>(side ?? 'white');
   // Variante sendo mostrada no tabuleiro (uma linha do coach), por cima da partida.
   const [variant, setVariant] = useState<Variant | null>(null);
   const insights = useMemo(() => {
@@ -195,6 +196,7 @@ export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white
       ply={ply}
       summary={insights.summary}
       moments={insights.moments}
+      side={side}
       activeLine={variant?.line}
       onShowLine={showLine}
       onSelectPly={go}

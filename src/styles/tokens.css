@@ -88,6 +88,10 @@
   --dur-fast: 150ms;
   --dur-base: 250ms;
   --dur-slow: 450ms;
+  --dur-shake: 300ms; /* erro grave: o coach treme */
+  --dur-burst: 600ms; /* brilhante: estrelas */
+  --dur-idle: 1.3s; /* o coach respirando, parado */
+  --stagger: 40ms; /* cards entrando um depois do outro */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1.25);
 
@@ -118,6 +122,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --stagger: 0ms;
+  }
   *,
   *::before,
   *::after {
