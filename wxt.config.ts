@@ -16,6 +16,9 @@ export default defineConfig({
     description: 'Análise instrutiva das suas partidas terminadas do chess.com.',
     // Sem popup: o clique no ícone abre a aba de análise (ver background.ts).
     action: { default_title: 'Abrir o IziChess' },
+    // api.chess.com: arquivo público de partidas terminadas.
+    // www.chess.com: botão nas páginas de partida e o endpoint que diz quem jogou.
+    host_permissions: ['https://api.chess.com/*', 'https://www.chess.com/*'],
     // O Stockfish multi-thread usa SharedArrayBuffer, que só existe em páginas
     // com isolamento de origem cruzada. Estas duas chaves dão isso às páginas
     // da extensão.

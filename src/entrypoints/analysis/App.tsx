@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { EngineLab } from '../../features/engine-lab/EngineLab';
+import { HomePage } from '../../features/home/HomePage';
+import { ChessComImport } from '../../features/import/ChessComImport';
+import { ReviewPage } from '../../features/review/ReviewPage';
+import { parsePgn } from '../../lib/chess/game';
+import { SAMPLE_GAMES } from '../../lib/chess/sample-games';
+import type { GameKind } from '../../lib/chesscom/api';
+import { savedUsername } from '../../lib/chesscom/settings';
+
+type Route = { name: 'home' | 'review' | 'lab' } | { name: 'chesscom'; kind: GameKind; id: string };
+
+/** PGN da partida aberta, para a revisão sobreviver a um recarregamento da aba. */
+const CURRENT_PGN_KEY = 'izichess:current-pgn';
+
+function currentRoute(): Route {
+  if (new URLSearchParams(location.search).has('bench')) return { name: 'lab' };
+  const hash = location.hash.replace(/^#\/?/, '');
+  // #/chesscom/live/123: partida vinda do botão na página do chess.com.
+  const chessCom = /^chesscom\/(live|daily)\/(\d+)/.exec(hash);
+  if (chessCom) return { name: 'chesscom', kind: chessCom[1] as GameKind, id: chessCom[2]! };
+  if (hash.startsWith('lab')) return { name: 'lab' };
+  if (hash.startsWith('review')) return { name: 'review' };
+  return { name: 'home' };
+}
+
+/** Quem salvou o usuário e jogou de pretas vê o tabuleiro do seu lado. */
+function orientationFor(headers: Record<string, string>): 'white' | 'black' {
+  const user = savedUsername();
+  return user && headers.Black?.toLowerCase() === user ? 'black' : 'white';
+}
+
+/** ?sample=<id> abre uma partida de exemplo direto na revisão (usado pela validação automática). */
+function samplePgnFromUrl(): string | null {
+  const id = new URLSearchParams(location.search).get('sample');
+  return SAMPLE_GAMES.find((game) => game.id === id)?.pgn ?? null;
+}
+
+export function App() {
+  const [route, setRoute] = useState<Route>(currentRoute);
+  const [pgn, setPgn] = useState<string | null>(() => samplePgnFromUrl() ?? sessionStorage.getItem(CURRENT_PGN_KEY));
+
+  useEffect(() => {
+    const onHashChange = () => setRoute(currentRoute());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const game = useMemo(() => {
+    if (!pgn) return null;
+    try {
+      return parsePgn(pgn);
+    } catch {
+      return null;
+    }
+  }, [pgn]);
+
+  /** Abre a partida na revisão. Devolve uma mensagem de erro se o PGN for inválido. */
+  const openPgn = useCallback((text: string): string | null => {
+    try {
+      const parsed = parsePgn(text);
+      if (parsed.positions.length < 2) return 'Essa partida não tem lances.';
+    } catch (error) {
+      return (error as Error).message;
+    }
+    sessionStorage.setItem(CURRENT_PGN_KEY, text);
+    setPgn(text);
+    location.hash = '#/review';
+    return null;
+  }, []);
+
+  const goHome = () => (location.hash = '#/');
+  if (route.name === 'lab') return <EngineLab />;
+  if (route.name === 'chesscom') {
+    return <ChessComImport key={route.id} kind={route.kind} id={route.id} onOpenPgn={openPgn} onBack={goHome} />;
+  }
+  if (route.name === 'review' && game && pgn) {
+    return <ReviewPage key={pgn} game={game} orientation={orientationFor(game.headers)} onBack={goHome} />;
+  }
+  return <HomePage onOpenPgn={openPgn} />;
+}
