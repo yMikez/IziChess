@@ -15,12 +15,12 @@ const SAMPLES: Array<[label: string, kind: SoundKind]> = [
   ['Erro grave', 'blunder'],
 ];
 
-/** Sons: madeira nas peças, xilofone nos acertos e erros. Liga, desliga e volume. */
+/** Sons: estalos de madeira nas peças, cliques nos acertos e erros. Liga, desliga e volume. */
 export function SoundCard() {
   const { enabled, volume } = useSoundSettings();
   const percent = Math.round(volume * 100);
   return (
-    <Card title="Sons" description="Madeira quando as peças andam, xilofone nos acertos e erros. Feitos na hora pelo navegador, sem arquivos de áudio.">
+    <Card title="Sons" description="Estalos de madeira quando as peças andam, cliques nos acertos e erros. Feitos na hora pelo navegador, sem arquivos de áudio.">
       <label className="flex cursor-pointer items-start gap-3 text-md text-muted">
         <input
           type="checkbox"

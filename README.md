@@ -21,7 +21,7 @@ Extensão do Chrome que analisa suas partidas **terminadas** do chess.com com o 
 - **Tabuleiro:** temas Marfim, Papel e Noite, peças clássicas ou do IziChess e um modo 3D opcional, nas configurações.
 - **Casas possíveis:** escolher ou arrastar uma peça marca as casas para onde ela pode ir (bolinha na casa vazia, anel em volta do que pode ser capturado), na revisão, no treino e nos problemas.
 - **Sua linha na revisão:** mexa as peças em qualquer posição da partida (ou de uma variante do coach) para testar uma ideia. O Stockfish avalia cada posição da sua linha, ← e → andam por ela e **Voltar à partida** (Esc) volta para onde você estava.
-- **Sons:** madeira quando as peças andam (captura, roque, xeque e promoção têm o seu), xilofone de desenho animado no acerto e no erro, brilho no lance brilhante e um apito caindo no erro grave. São sintetizados na hora com a Web Audio (`src/lib/sound`), sem arquivos de áudio. Liga, desliga e volume nas configurações.
+- **Sons:** estalos de madeira quando as peças andam (captura, roque, xeque e promoção têm o seu), cliques e um "plop" no acerto, dois toques ocos no erro, faíscas de cliques no lance brilhante e madeira rachando no erro grave. Nada de nota musical. São sintetizados na hora com a Web Audio (`src/lib/sound`), sem arquivos de áudio. Liga, desliga e volume nas configurações.
 - **Depois do exercício:** no treino e nos problemas, o tabuleiro fica livre para explorar (com **Voltar à posição**), e **Tentar de novo** refaz do zero só como prática, sem contar no progresso nem no seu nível.
 
 ### Fase 4 (coaches e treino)

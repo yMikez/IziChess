@@ -1,7 +1,7 @@
 /**
  * Os sons do IziChess, sintetizados na hora com a Web Audio (nenhum arquivo de
- * áudio, nada de licença). Madeira para as peças e xilofone de desenho
- * animado para acertos e erros, no clima do cartum dos anos 30.
+ * áudio, nada de licença). Estalos de madeira para as peças e cliques para
+ * acertos e erros: nada de nota musical.
  *
  * Sem imports: funciona com qualquer BaseAudioContext, inclusive o offline
  * (para gerar amostras fora da extensão).
@@ -31,32 +31,17 @@ export function moveSoundKind(san: string): MoveSoundKind {
 
 /** Quanto tempo cada som dura (segundos), para quem precisa esperar ou gravar. */
 export const SOUND_LENGTH: Record<SoundKind, number> = {
-  move: 0.15,
-  capture: 0.18,
+  move: 0.12,
+  capture: 0.15,
   castle: 0.25,
-  check: 0.45,
-  promote: 0.6,
-  correct: 1.2,
-  wrong: 0.7,
-  hint: 0.6,
-  brilliant: 1.1,
-  blunder: 0.8,
+  check: 0.2,
+  promote: 0.2,
+  correct: 0.25,
+  wrong: 0.3,
+  hint: 0.15,
+  brilliant: 0.4,
+  blunder: 0.35,
 };
-
-// Notas (Hz).
-const C4 = 261.63;
-const E4 = 329.63;
-const C5 = 523.25;
-const E5 = 659.25;
-const G5 = 783.99;
-const A5 = 880;
-const B5 = 987.77;
-const C6 = 1046.5;
-const D6 = 1174.66;
-const E6 = 1318.51;
-const G6 = 1567.98;
-const A6 = 1760;
-const C7 = 2093;
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
 
@@ -65,15 +50,22 @@ function noise(ctx: BaseAudioContext): AudioBuffer {
   if (!buffer) {
     buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.06), ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    // Ruído fixo (sempre o mesmo estalo), sem Math.random.
-    let seed = 7;
+    // Ruído fixo, sem Math.random: a variação entre batidas vem de vary().
+    let state = 7;
     for (let i = 0; i < data.length; i++) {
-      seed = (seed * 16807) % 2147483647;
-      data[i] = (seed / 2147483647) * 2 - 1;
+      state = (state * 16807) % 2147483647;
+      data[i] = (state / 2147483647) * 2 - 1;
     }
     noiseBuffers.set(ctx, buffer);
   }
   return buffer;
+}
+
+/** Variação pequena (e repetível) entre batidas, para o tabuleiro não soar como metralhadora. */
+let variation = 12345;
+function vary(amount: number): number {
+  variation = (variation * 16807) % 2147483647;
+  return 1 + ((variation / 2147483647) * 2 - 1) * amount;
 }
 
 /** Envelope percussivo: sobe em `attack`, cai exponencialmente até `end`. */
@@ -85,112 +77,164 @@ function envelope(ctx: BaseAudioContext, t: number, peak: number, attack: number
   return gain;
 }
 
-/** Batida de madeira: estalo de ruído filtrado e um corpo curto que cai de tom. */
-function knock(ctx: BaseAudioContext, out: AudioNode, t: number, pitch = 1, level = 0.6): void {
-  const click = ctx.createBufferSource();
-  click.buffer = noise(ctx);
-  const band = ctx.createBiquadFilter();
-  band.type = 'bandpass';
-  band.frequency.value = 2400 * pitch;
-  band.Q.value = 1.4;
-  click.connect(band).connect(envelope(ctx, t, level * 0.8, 0.001, 0.03)).connect(out);
-  click.start(t);
-  click.stop(t + 0.06);
-
-  const body = ctx.createOscillator();
-  body.type = 'triangle';
-  body.frequency.setValueAtTime(330 * pitch * 1.6, t);
-  body.frequency.exponentialRampToValueAtTime(330 * pitch, t + 0.02);
-  body.connect(envelope(ctx, t, level, 0.002, 0.09)).connect(out);
-  body.start(t);
-  body.stop(t + 0.12);
+/** Um trecho do ruído, começando num ponto diferente a cada batida. */
+function noiseSource(ctx: BaseAudioContext, t: number, length: number): AudioBufferSourceNode {
+  const source = ctx.createBufferSource();
+  source.buffer = noise(ctx);
+  source.start(t, Math.abs(vary(1) - 1) * 0.03);
+  source.stop(t + length + 0.005);
+  return source;
 }
 
-/** Nota de xilofone/marimba: a fundamental e dois parciais agudos que somem rápido. */
-function mallet(ctx: BaseAudioContext, out: AudioNode, t: number, frequency: number, level = 0.3, decay = 0.6): void {
-  const partials: Array<[ratio: number, gain: number, length: number]> = [
-    [1, 1, decay],
-    [3.99, 0.3, decay * 0.22],
-    [9.1, 0.08, decay * 0.08],
-  ];
-  for (const [ratio, gain, length] of partials) {
-    const osc = ctx.createOscillator();
-    osc.frequency.value = frequency * ratio;
-    osc.connect(envelope(ctx, t, level * gain, 0.003, length)).connect(out);
-    osc.start(t);
-    osc.stop(t + length + 0.02);
+/** Ruído curtíssimo passando por um filtro: um estalo. */
+function burst(ctx: BaseAudioContext, out: AudioNode, t: number, type: BiquadFilterType, frequency: number, q: number, level: number, length: number): void {
+  const filter = ctx.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = frequency;
+  filter.Q.value = q;
+  noiseSource(ctx, t, length).connect(filter).connect(envelope(ctx, t, level, 0.0005, length)).connect(out);
+}
+
+/**
+ * Faixas onde um bloco de madeira ressoa: frequências que não formam acorde e
+ * filtros largos (Q baixo), para soar como madeira batendo e não como nota.
+ * Cada faixa se apaga em milissegundos, as agudas antes.
+ * [razão da frequência, ganho, Q, duração em s]
+ */
+const WOOD_MODES: Array<[ratio: number, gain: number, q: number, length: number]> = [
+  [1, 1, 7, 0.08],
+  [1.73, 0.6, 6, 0.04],
+  [2.91, 0.35, 5, 0.025],
+];
+
+/** A madeira ressoando: ruído que se apaga rápido, passando por um filtro largo por faixa. */
+function resonate(ctx: BaseAudioContext, out: AudioNode, t: number, base: number, level: number): void {
+  const nyquist = ctx.sampleRate / 2;
+  for (const [ratio, gain, q, length] of WOOD_MODES) {
+    const frequency = base * ratio;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    // Um filtro deixa passar só a fatia (f/Q) do ruído: compensa para cada faixa ter o mesmo peso.
+    const makeup = Math.sqrt(nyquist / (frequency / q)) * 0.35;
+    noiseSource(ctx, t, length).connect(filter).connect(envelope(ctx, t, level * gain * makeup, 0.0007, length)).connect(out);
   }
 }
 
-/** Apito de êmbolo de desenho animado: um tom que desliza, com vibrato. */
-function whistle(ctx: BaseAudioContext, out: AudioNode, t: number, from: number, to: number, length: number, level = 0.11): void {
+/** O tabuleiro: um toque grave e curto, que dá peso à batida. */
+function thump(ctx: BaseAudioContext, out: AudioNode, t: number, frequency: number, level: number, length = 0.07): void {
+  const osc = ctx.createOscillator();
+  osc.frequency.setValueAtTime(frequency, t);
+  osc.frequency.exponentialRampToValueAtTime(frequency * 0.6, t + length * 0.5);
+  osc.connect(envelope(ctx, t, level, 0.001, length)).connect(out);
+  osc.start(t);
+  osc.stop(t + length + 0.01);
+}
+
+/** Peça de madeira no tabuleiro: o estalo do contato, a madeira ressoando um instante e o peso do tabuleiro. */
+function clack(ctx: BaseAudioContext, out: AudioNode, t: number, pitch = 1, level = 1): void {
+  const p = pitch * vary(0.035);
+  const l = level * vary(0.08);
+  burst(ctx, out, t, 'bandpass', 3400 * p, 0.8, 0.3 * l, 0.004);
+  resonate(ctx, out, t, 820 * p, 0.7 * l);
+  thump(ctx, out, t, 210 * p, 0.09 * l, 0.04);
+}
+
+/** Clique pequeno e seco, de interruptor. */
+function tick(ctx: BaseAudioContext, out: AudioNode, t: number, frequency: number, level: number): void {
+  burst(ctx, out, t, 'bandpass', frequency, 2.5, level, 0.006);
+  const osc = ctx.createOscillator();
+  osc.frequency.value = frequency;
+  osc.connect(envelope(ctx, t, level * 0.3, 0.0005, 0.025)).connect(out);
+  osc.start(t);
+  osc.stop(t + 0.03);
+}
+
+/** "Plop" de bolha: um tom que sobe muito rápido e some. */
+function pop(ctx: BaseAudioContext, out: AudioNode, t: number, from: number, to: number, level: number): void {
   const osc = ctx.createOscillator();
   osc.frequency.setValueAtTime(from, t);
-  osc.frequency.exponentialRampToValueAtTime(to, t + length);
-  const vibrato = ctx.createOscillator();
-  vibrato.frequency.value = 7;
-  const depth = ctx.createGain();
-  depth.gain.value = from * 0.025;
-  vibrato.connect(depth).connect(osc.frequency);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.linearRampToValueAtTime(level, t + 0.03);
-  gain.gain.setValueAtTime(level, t + length * 0.7);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  osc.connect(gain).connect(out);
-  for (const node of [osc, vibrato]) {
-    node.start(t);
-    node.stop(t + length + 0.02);
-  }
+  osc.frequency.exponentialRampToValueAtTime(to, t + 0.022);
+  osc.connect(envelope(ctx, t, level, 0.001, 0.06)).connect(out);
+  osc.start(t);
+  osc.stop(t + 0.07);
 }
 
-/** Toca um som em `out`, começando em `t` (tempo do contexto). */
+/** Toca um som em `out`, começando em `t` (tempo do contexto). Tudo estalo e clique, nada de nota. */
 export function playKind(ctx: BaseAudioContext, out: AudioNode, kind: SoundKind, t: number): void {
   switch (kind) {
     case 'move':
-      knock(ctx, out, t);
+      clack(ctx, out, t);
       break;
     case 'capture':
-      knock(ctx, out, t, 0.8, 0.75);
-      knock(ctx, out, t + 0.014, 1.35, 0.35);
+      // A peça batendo na outra: dois estalos colados, o segundo mais agudo, e um "tec" de contato.
+      clack(ctx, out, t, 0.9, 1.15);
+      clack(ctx, out, t + 0.016, 1.3, 0.55);
+      burst(ctx, out, t + 0.016, 'highpass', 4200, 0.7, 0.25, 0.01);
       break;
     case 'castle':
-      knock(ctx, out, t);
-      knock(ctx, out, t + 0.1, 1.12, 0.55);
+      clack(ctx, out, t);
+      clack(ctx, out, t + 0.12, 1.07, 0.85);
       break;
     case 'check':
-      knock(ctx, out, t);
-      mallet(ctx, out, t + 0.02, A5, 0.2, 0.4);
+      clack(ctx, out, t);
+      tick(ctx, out, t + 0.055, 3600, 0.35);
+      tick(ctx, out, t + 0.09, 4300, 0.25);
       break;
     case 'promote':
-      knock(ctx, out, t);
-      [G5, B5, D6].forEach((note, index) => mallet(ctx, out, t + 0.05 + index * 0.07, note, 0.18, 0.4));
+      clack(ctx, out, t);
+      pop(ctx, out, t + 0.06, 600, 1500, 0.3);
       break;
     case 'correct':
-      [C5, E5, G5].forEach((note, index) => mallet(ctx, out, t + index * 0.085, note, 0.26, 0.45));
-      mallet(ctx, out, t + 0.255, C6, 0.3, 0.9);
+      pop(ctx, out, t, 500, 1150, 0.35);
+      pop(ctx, out, t + 0.085, 800, 1800, 0.35);
+      tick(ctx, out, t + 0.085, 4000, 0.12);
       break;
     case 'wrong':
-      mallet(ctx, out, t, E4, 0.3, 0.35);
-      mallet(ctx, out, t + 0.16, C4, 0.32, 0.5);
+      // Dois "toc" graves, descendo: madeira oca.
+      clack(ctx, out, t, 0.55, 0.9);
+      clack(ctx, out, t + 0.13, 0.47, 0.9);
       break;
     case 'hint':
-      mallet(ctx, out, t, A5, 0.16, 0.4);
-      mallet(ctx, out, t + 0.07, E6, 0.12, 0.45);
+      tick(ctx, out, t, 3000, 0.6);
+      tick(ctx, out, t + 0.05, 3900, 0.45);
       break;
-    case 'brilliant':
-      [C6, D6, E6, G6, A6, C7].forEach((note, index) => mallet(ctx, out, t + index * 0.05, note, 0.22 - index * 0.018, 0.5));
+    case 'brilliant': {
+      // Faíscas: cliques cada vez mais agudos e mais juntos, fechando com um "plop".
+      const sparks: Array<[at: number, frequency: number, level: number]> = [
+        [0, 2600, 0.42],
+        [0.055, 3100, 0.4],
+        [0.1, 3600, 0.37],
+        [0.14, 4100, 0.34],
+        [0.175, 4600, 0.3],
+        [0.205, 5200, 0.26],
+      ];
+      for (const [at, frequency, level] of sparks) tick(ctx, out, t + at, frequency, level);
+      pop(ctx, out, t + 0.25, 900, 2100, 0.35);
       break;
+    }
     case 'blunder':
-      whistle(ctx, out, t, 1100, 240, 0.65);
+      // Madeira rachando: uma pancada grave, o estalo da rachadura e os estalidos que sobram.
+      clack(ctx, out, t, 0.6, 1.1);
+      burst(ctx, out, t + 0.004, 'highpass', 2200, 0.7, 0.3, 0.012);
+      thump(ctx, out, t, 120, 0.12, 0.09);
+      for (const [at, frequency, level] of [
+        [0.035, 1900, 0.3],
+        [0.06, 1400, 0.24],
+        [0.095, 2300, 0.2],
+        [0.125, 1100, 0.16],
+      ] satisfies Array<[number, number, number]>) {
+        burst(ctx, out, t + at, 'bandpass', frequency, 1.5, level, 0.006);
+      }
       break;
   }
 }
 
 /**
  * A saída: só o volume (de 0 a 1). Sem compressor: o do Chrome põe ganho
- * automático e deixa a primeira nota de cada som mais baixa que as outras.
- * Os sons já ficam abaixo de 0,7 de pico no volume máximo.
+ * automático e deixa o primeiro estalo de cada som mais baixo que os outros.
+ * Os sons ficam abaixo de 0,5 de pico no volume máximo.
  */
 export function createOutput(ctx: BaseAudioContext, volume: number): GainNode {
   const master = ctx.createGain();
