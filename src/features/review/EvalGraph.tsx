@@ -13,7 +13,7 @@ interface EvalGraphProps {
 const HEIGHT = 132;
 const PAD_X = 8;
 const PAD_Y = 10;
-/** Faixa de selos embaixo do gráfico: até três linhas de selos de 20 px. */
+/** Faixa de selos embaixo do gráfico: até três linhas de selos redondos de 20 px. */
 const LANE_ROW = 24;
 const LANE_ROWS = 3;
 
@@ -128,10 +128,10 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
             {markers.map((marker) => (
               <span
                 key={marker.ply}
-                className={`absolute rounded-chip ${marker.ply === selectedPly ? 'ring-2 ring-info ring-offset-2 ring-offset-surface' : ''}`}
+                className={`absolute rounded-full ${marker.ply === selectedPly ? 'ring-2 ring-info ring-offset-2 ring-offset-surface' : ''}`}
                 style={{ left: marker.left, top: marker.row * LANE_ROW + 2 }}
               >
-                <ClassificationBadge classification={marker.classification} decorative />
+                <ClassificationBadge classification={marker.classification} decorative size="sm" />
               </span>
             ))}
           </div>
@@ -153,7 +153,7 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
         <span>Área clara: chance de vitória das brancas</span>
         {MARKED.map((classification) => (
           <span key={classification} className="flex items-center gap-1.5">
-            <ClassificationBadge classification={classification} decorative />
+            <ClassificationBadge classification={classification} decorative size="sm" />
             {CLASSIFICATIONS[classification].label}
           </span>
         ))}
@@ -183,8 +183,8 @@ function describePly(review: GameReview, ply: number) {
   };
 }
 
-/** Largura aproximada do selo: 20 px, ou 24 px com dois caracteres ("!!", "??"). */
-const badgeWidth = (classification: Classification) => (CLASSIFICATIONS[classification].glyph.length > 1 && !CLASSIFICATIONS[classification].icon ? 24 : 20);
+/** Largura do selo pequeno: redondo, 20 px, com qualquer símbolo. */
+const BADGE_WIDTH = 20;
 
 /**
  * Põe cada selo embaixo do seu lance, sem um cobrir o outro: vai para a
@@ -193,7 +193,7 @@ const badgeWidth = (classification: Classification) => (CLASSIFICATIONS[classifi
 function placeMarkers<T extends { x: number; classification: Classification }>(markers: T[], width: number) {
   const rightEdges: number[] = [];
   return markers.map((marker) => {
-    const badge = badgeWidth(marker.classification);
+    const badge = BADGE_WIDTH;
     const left = Math.min(width - badge, Math.max(0, marker.x - badge / 2));
     let row = rightEdges.findIndex((edge) => left >= edge + 2);
     if (row < 0) row = rightEdges.length < LANE_ROWS ? rightEdges.length : rightEdges.indexOf(Math.min(...rightEdges));

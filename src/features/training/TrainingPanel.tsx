@@ -3,7 +3,8 @@ import type { Pose } from '../../lib/coach/poses';
 import { CoachFigure } from '../coach/CoachFigure';
 import { useCoach } from '../coach/useCoach';
 import { BoardFrame } from '../ui/BoardFrame';
-import { CheckIcon, FireIcon, XIcon } from '../ui/icons';
+import { Button } from '../ui/Button';
+import { ArrowCounterClockwiseIcon, CheckIcon, FireIcon, XIcon } from '../ui/icons';
 import { FULL_QUERY, useMediaQuery } from '../ui/useMediaQuery';
 
 /** Um exercício da sessão: resolvido de primeira (ou dentro das tentativas) ou não. */
@@ -57,7 +58,7 @@ export function TrainingPanel({ pose, moment, title, prompt, messages, status, a
           <CoachFigure coach={coach.id} pose={pose} size={112} moment={moment} decorative className="float-left mr-4 mb-2" />
         )}
         <div aria-live="polite">
-          <h2 className="text-lg font-extrabold text-fg">{title}</h2>
+          <h2 className="font-title text-lg font-extrabold text-fg">{title}</h2>
           <p className="mt-1 text-md text-muted">{prompt}</p>
           <div key={messages.join('|')} className="anim-fade">
             {messages.map((paragraph) => (
@@ -77,6 +78,24 @@ export function TrainingPanel({ pose, moment, title, prompt, messages, status, a
         {footer && <p className="mt-3 border-t border-line pt-3 text-sm text-subtle">{footer}</p>}
       </div>
     </section>
+  );
+}
+
+/**
+ * Depois do exercício o tabuleiro fica livre: mexa as peças dos dois lados.
+ * Com uma linha explorada, mostra a linha e o caminho de volta.
+ */
+export function ExploreStatus({ line, onReset }: { line: string | null; onReset: () => void }) {
+  if (!line) return <p className="text-sm text-subtle">Agora o tabuleiro é seu: mexa as peças dos dois lados para explorar.</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-card border border-info/50 bg-info/10 px-3 py-2 text-sm">
+      <span className="min-w-0 flex-1 text-fg">
+        <span className="font-semibold">Explorando</span> · <span className="font-num text-info">{line}</span>
+      </span>
+      <Button size="sm" icon={ArrowCounterClockwiseIcon} onClick={onReset}>
+        Voltar à posição
+      </Button>
+    </div>
   );
 }
 

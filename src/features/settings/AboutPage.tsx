@@ -52,9 +52,9 @@ const CREDITS: Credit[] = [
     license: 'MIT',
   },
   {
-    name: 'Limelight, Libre Franklin e JetBrains Mono',
+    name: 'Limelight, Fraunces e Libre Franklin',
     href: 'https://fonts.google.com',
-    what: 'As fontes: o título, o texto e os números. Vêm dentro da extensão, sem baixar nada da internet.',
+    what: 'As fontes: o logo, os títulos e números, e o texto. Vêm dentro da extensão, sem baixar nada da internet.',
     license: 'SIL Open Font License 1.1 (textos em fonts/ dentro da extensão)',
   },
   {
@@ -167,7 +167,7 @@ export function AboutPage({ onBack }: AboutPageProps) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-line py-6 first:border-t-0">
-      <h2 className="mb-3 text-lg font-extrabold text-fg">{title}</h2>
+      <h2 className="mb-3 font-title text-lg font-extrabold text-fg">{title}</h2>
       {children}
     </section>
   );

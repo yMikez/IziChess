@@ -75,7 +75,7 @@ export function HomeSummary({ onOpen }: { onOpen: (pgn: string) => void }) {
         <CoachFigure coach={coach.id} pose={poseForResult(last.result)} size={96} decorative />
         <div className="min-w-0 flex-1">
           <h2 className="text-xs font-semibold tracking-wide text-subtle uppercase">Última partida</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-extrabold text-fg">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-title text-lg font-extrabold text-fg">
             <OutcomeChip outcome={last.result} />
             <span className="min-w-0 truncate">vs {last.opponent}</span>
           </p>

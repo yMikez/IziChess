@@ -35,18 +35,11 @@
   src: url('../assets/fonts/libre-franklin-latin-800-normal.woff2') format('woff2');
 }
 
+/* Fraunces variável (peso, tamanho óptico, SOFT e WONK): títulos e números. */
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: 'Fraunces';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../assets/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../assets/fonts/jetbrains-mono-latin-600-normal.woff2') format('woff2');
+  src: url('../assets/fonts/fraunces-latin-full-normal.woff2') format('woff2-variations');
 }

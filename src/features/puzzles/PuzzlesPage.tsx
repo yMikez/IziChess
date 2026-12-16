@@ -84,7 +84,7 @@ export function PuzzlesPage({ theme, onBack }: PuzzlesPageProps) {
           Voltar
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="font-title text-xl text-fg">{theme ? PUZZLE_THEMES[theme].label : 'Problemas por tema'}</h1>
+          <h1 className="font-title text-xl font-extrabold text-fg">{theme ? PUZZLE_THEMES[theme].label : 'Problemas por tema'}</h1>
           <p className="text-sm text-subtle">
             {theme ? PUZZLE_THEMES[theme].description : 'Problemas do banco do Lichess, no seu nível. Comece pelos seus pontos fracos.'}
           </p>
@@ -131,7 +131,7 @@ function ThemeGrid({ set, progress, weak }: { set: PuzzleSet; progress: PuzzlePr
                 className="press block h-full rounded-card border border-line bg-surface p-4 hover:border-subtle hover:bg-surface-2"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-md font-extrabold text-fg">{PUZZLE_THEMES[theme].label}</h2>
+                  <h2 className="font-title text-md font-extrabold text-fg">{PUZZLE_THEMES[theme].label}</h2>
                   {weak.includes(theme) && (
                     <span className="shrink-0 rounded-chip border border-line px-2 py-0.5 text-xs font-semibold text-muted">
                       ponto fraco
@@ -202,7 +202,7 @@ function Session({
     return (
       <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
         <Figure art="elenco/rei-pulando" size={144} alt="" className="mb-4" />
-        <h2 className="text-lg font-extrabold text-fg">Você passou por todos os problemas deste tema!</h2>
+        <h2 className="font-title text-lg font-extrabold text-fg">Você passou por todos os problemas deste tema!</h2>
         <p className="mt-2 text-md text-muted">Os que errou voltam em alguns dias. Enquanto isso, que tal outro tema?</p>
         <LinkButton variant="primary" href="#/temas" icon={PuzzlePieceIcon} className="mt-6">
           Ver os temas

@@ -46,7 +46,12 @@
   --font-*: initial;
   --font-sans: var(--font-ui);
   --font-title: var(--font-display);
-  --font-num: var(--font-mono);
+  --font-title--font-variation-settings: var(--font-display-axes);
+  --font-num: var(--font-figures);
+  --font-num--font-variation-settings: var(--font-figures-axes);
+  --font-num--font-feature-settings: var(--font-figures-features);
+  --font-logo: var(--font-brand);
+  --font-code: var(--font-system-mono);
 
   --text-*: initial;
   --text-xs: var(--fs-xs);
@@ -152,8 +157,9 @@
 
   /* Números: precisão, avaliação, lances. */
   .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-figures);
+    font-variation-settings: var(--font-figures-axes);
+    font-feature-settings: var(--font-figures-features);
   }
 }
 

@@ -28,7 +28,7 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
       {/* Barra do topo (guia, seção 4): o ícone do logo e o nome em Limelight. */}
       <header className="flex items-center gap-3">
         <img src={artUrl('logo/logo-icone', 160)} alt="" width={48} height={48} className="size-12 shrink-0" />
-        <h1 className="min-w-0 flex-1 font-title text-xl text-fg">IziChess</h1>
+        <h1 className="min-w-0 flex-1 font-logo text-xl text-fg">IziChess</h1>
         <nav className="flex shrink-0 items-center gap-2" aria-label="Navegação">
           <LinkButton href="#/perfil" icon={UserIcon}>
             Seu perfil
@@ -73,7 +73,7 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
             >
               <textarea
                 aria-label="PGN da partida"
-                className="h-40 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-num text-sm text-fg placeholder:text-subtle"
+                className="h-40 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-code text-sm text-fg placeholder:text-subtle"
                 placeholder={'[Event "Live Chess"]\n...\n1. e4 e5 2. Nf3 Nc6 ...'}
                 value={pgn}
                 onChange={(event) => setPgn(event.target.value)}

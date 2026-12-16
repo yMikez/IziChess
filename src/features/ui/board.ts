@@ -6,9 +6,11 @@ import type { CSSProperties } from 'react';
  * Coordenadas com 13 px (o mínimo do guia) na fonte dos números.
  */
 const COORDINATE: CSSProperties = {
-  fontFamily: 'var(--font-mono)',
+  fontFamily: 'var(--font-figures)',
+  fontVariationSettings: 'var(--font-figures-axes)',
   fontSize: 'var(--fs-xs)',
-  fontWeight: 600,
+  fontWeight: 700,
+  textShadow: 'var(--board-coord-halo)',
   position: 'absolute',
   userSelect: 'none',
 };
@@ -21,12 +23,20 @@ export const BOARD_SQUARES = {
   numericNotationStyle: { ...COORDINATE, top: 1, left: 3 },
 } satisfies Record<string, CSSProperties>;
 
-/** Casas de saída e chegada do último lance. */
-export const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--board-last-move)' };
-/** Lance de uma variante do coach (azul, para não confundir com a partida). */
-export const VARIANT_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--info-overlay)' };
+/** "e4" é casa clara? (a1 é escura.) */
+export const isLightSquare = (square: string) => (square.charCodeAt(0) - 97 + Number(square[1])) % 2 === 0;
+
+/** Casas de saída e chegada do último lance: âmbar sólido, um tom para cada cor de casa. */
+export const lastMoveStyle = (square: string): CSSProperties => ({
+  backgroundColor: isLightSquare(square) ? 'var(--board-last-move-light)' : 'var(--board-last-move-dark)',
+});
+/** Lance de uma variante do coach (azul, para não confundir com a partida): véu e anel, que aparecem em qualquer tema. */
+export const VARIANT_MOVE_STYLE: CSSProperties = {
+  backgroundColor: 'var(--info-overlay)',
+  boxShadow: 'inset 0 0 0 3px var(--info)',
+};
 /** Peça escolhida com um clique, esperando a casa de destino. */
-export const SELECTED_STYLE: CSSProperties = { backgroundColor: 'var(--info-overlay)' };
+export const SELECTED_STYLE: CSSProperties = VARIANT_MOVE_STYLE;
 /** Dica: contorno na casa da peça certa (ou do destino). */
 export const HINT_STYLE: CSSProperties = { boxShadow: 'inset 0 0 0 4px var(--board-hint)' };
 /** Seta da solução ou do melhor lance. */

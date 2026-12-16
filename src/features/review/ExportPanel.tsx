@@ -34,7 +34,7 @@ export function ExportPanel({ review }: { review: GameReview }) {
 
   return (
     <section className="rounded-card border border-line bg-surface p-4">
-      <h2 className="text-md font-extrabold text-fg">Levar a análise para outro lugar</h2>
+      <h2 className="font-title text-md font-extrabold text-fg">Levar a análise para outro lugar</h2>
       <p className="mt-1 text-sm text-subtle">
         PGN com as avaliações, os símbolos (??, ?, ?!, !!), o comentário do coach nos lances que importam e a melhor linha nos
         erros. Dá para colar num estudo do Lichess ou em qualquer tabuleiro de análise.

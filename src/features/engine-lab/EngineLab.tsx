@@ -214,7 +214,7 @@ export function EngineLab({ onBack }: { onBack: () => void }) {
           <SystemPanel system={system} />
 
           <section className="rounded-card border border-line bg-surface p-5">
-            <h2 className="mb-4 text-md font-extrabold text-fg">Configuração</h2>
+            <h2 className="mb-4 font-title text-md font-extrabold text-fg">Configuração</h2>
 
             <Field label="Partida">
               <select
@@ -234,7 +234,7 @@ export function EngineLab({ onBack }: { onBack: () => void }) {
               {gameChoice === PASTE_PGN && (
                 <textarea
                   aria-label="PGN da partida"
-                  className="mt-2 h-32 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-num text-sm"
+                  className="mt-2 h-32 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-code text-sm"
                   placeholder="1. e4 e5 2. Nf3 ..."
                   value={pgnText}
                   disabled={running}
@@ -382,7 +382,7 @@ export function EngineLab({ onBack }: { onBack: () => void }) {
 function SystemPanel({ system }: { system: SystemInfo }) {
   return (
     <section className="rounded-card border border-line bg-surface p-5">
-      <h2 className="mb-3 text-md font-extrabold text-fg">Este computador</h2>
+      <h2 className="mb-3 font-title text-md font-extrabold text-fg">Este computador</h2>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between">
           <dt className="text-subtle">Núcleos lógicos</dt>
@@ -416,7 +416,7 @@ function ProgressPanel({ job }: { job: Job }) {
   return (
     <section className="rounded-card border border-line bg-surface p-5">
       <div className="mb-2 flex items-baseline justify-between gap-4">
-        <h2 className="text-md font-extrabold text-fg">{job.label}</h2>
+        <h2 className="font-title text-md font-extrabold text-fg">{job.label}</h2>
         {job.count > 1 && (
           <span className="text-sm text-subtle">
             configuração {job.index + 1} de {job.count}
@@ -456,7 +456,7 @@ function ResultsPanel({ rows, onClear }: { rows: ResultRow[]; onClear?: () => vo
   return (
     <section className="rounded-card border border-line bg-surface p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-md font-extrabold text-fg">Resultados</h2>
+        <h2 className="font-title text-md font-extrabold text-fg">Resultados</h2>
         {onClear && (
           <Button variant="ghost" size="sm" onClick={onClear}>
             Limpar

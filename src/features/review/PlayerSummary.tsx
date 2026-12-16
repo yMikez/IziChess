@@ -72,7 +72,7 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
               <tr key={classification}>
                 <th className="py-1 text-left font-normal text-muted">
                   <span className="flex items-center gap-2">
-                    <ClassificationBadge classification={classification} decorative className="w-6" />
+                    <ClassificationBadge classification={classification} decorative size="sm" />
                     {style.label}
                   </span>
                 </th>

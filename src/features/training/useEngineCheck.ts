@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { UciEngine } from '../../lib/engine/engine';
 import { startFullEngine } from '../../lib/engine/start';
-import { winPercent } from '../../lib/eval/score';
+import { formatScore, whiteWinPercent, winPercent } from '../../lib/eval/score';
 
 /** Nós por lance conferido: ~1 s no motor completo, o bastante para separar lance bom de ruim. */
 const CHECK_NODES = 1_000_000;
@@ -40,5 +40,18 @@ export function useEngineCheck() {
     [start],
   );
 
-  return { warmUp: start, winAfterMove };
+  /** Avaliação da posição para a barra: chance das brancas (0 a 100) e o placar ("+0.35", "-M3"). */
+  const evaluate = useCallback(
+    async (fen: string): Promise<{ whiteWin: number; scoreText: string }> => {
+      const running = await start();
+      const result = await running.search(fen, { nodes: CHECK_NODES, multiPv: 1 });
+      const score = result.lines[0]?.score;
+      if (!score) throw new Error('O motor não avaliou a posição.');
+      const side = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+      return { whiteWin: whiteWinPercent(score, side), scoreText: formatScore(score, side) };
+    },
+    [start],
+  );
+
+  return { warmUp: start, winAfterMove, evaluate };
 }

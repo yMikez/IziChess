@@ -57,7 +57,7 @@ export function TrainingCard() {
     <section className="flex items-start gap-4 rounded-card border border-line bg-surface p-5">
       <CoachFigure coach={coach.id} pose={due > 0 ? 'dica' : 'melhor'} size={72} decorative />
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-extrabold text-fg">Treino do dia</h2>
+        <h2 className="font-title text-lg font-extrabold text-fg">Treino do dia</h2>
         <p className="mt-1 text-sm text-muted">
           {due > 0
             ? `${parts.join(' e ')} das suas partidas.`

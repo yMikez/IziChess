@@ -10,9 +10,10 @@ const BASE =
 const VARIANTS: Record<ButtonVariant, string> = {
   // Âmbar: só o botão principal (um por área). Contorno de tinta e sombra dura, de cartum.
   primary: 'border-2 border-ink bg-brand text-brand-ink shadow-cartoon hover:-translate-y-px',
-  secondary: 'border border-line bg-surface text-fg hover:border-subtle hover:bg-surface-2',
+  // Os outros também têm contorno de tinta (sem a sombra, que é só do principal).
+  secondary: 'border-2 border-ink bg-surface-2 text-fg hover:bg-line',
   ghost: 'text-muted hover:bg-surface-2 hover:text-fg',
-  danger: 'border border-danger/60 text-danger hover:bg-danger/10',
+  danger: 'border-2 border-ink bg-surface-2 text-danger hover:bg-danger/15',
   'danger-solid': 'border-2 border-ink bg-danger text-ink',
 };
 

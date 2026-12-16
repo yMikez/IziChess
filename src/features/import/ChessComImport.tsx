@@ -81,7 +81,7 @@ function Message({ state }: { state: State }) {
     case 'not-archived':
       return (
         <>
-          <h1 className="text-lg font-extrabold text-fg">Essa partida ainda não está no arquivo</h1>
+          <h1 className="font-title text-lg font-extrabold text-fg">Essa partida ainda não está no arquivo</h1>
           <p className="mt-2 text-md text-muted">
             O IziChess só analisa partidas terminadas. Se ela acabou agora, o chess.com pode levar alguns minutos para
             arquivá-la: espere um pouco e tente de novo.
@@ -91,7 +91,7 @@ function Message({ state }: { state: State }) {
     case 'unknown-players':
       return (
         <>
-          <h1 className="text-lg font-extrabold text-fg">Não consegui descobrir quem jogou</h1>
+          <h1 className="font-title text-lg font-extrabold text-fg">Não consegui descobrir quem jogou</h1>
           <p className="mt-2 text-md text-muted">
             Salve seu usuário do chess.com na tela inicial e tente de novo: o IziChess procura a partida no seu arquivo.
           </p>
@@ -100,7 +100,7 @@ function Message({ state }: { state: State }) {
     case 'error':
       return (
         <>
-          <h1 className="text-lg font-extrabold text-fg">Não deu para abrir a partida</h1>
+          <h1 className="font-title text-lg font-extrabold text-fg">Não deu para abrir a partida</h1>
           <p className="mt-2 text-md text-muted">{state.message}</p>
         </>
       );

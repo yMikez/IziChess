@@ -1,7 +1,7 @@
 import { Chess, type PieceSymbol } from 'chess.js';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Chessboard } from 'react-chessboard';
-import { toPtSan } from '../../lib/chess/notation';
+import { formatLine, toPtSan } from '../../lib/chess/notation';
 import { explainSolution } from '../../lib/coach/explain';
 import type { Pose } from '../../lib/coach/poses';
 import {
@@ -12,11 +12,13 @@ import {
   solverColor,
   type Puzzle,
 } from '../../lib/training/puzzles';
-import { HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE } from '../ui/board';
+import { HINT_STYLE, lastMoveStyle, SELECTED_STYLE } from '../ui/board';
+import { MoveTargetMark, playFree, turnOf, useMoveInput } from '../ui/moveInput';
+import { playSound, useMoveSounds } from '../ui/sound';
 import { useBoardOptions } from '../ui/BoardFrame';
 import { Button } from '../ui/Button';
-import { ArrowRightIcon, EyeIcon, LightbulbIcon } from '../ui/icons';
-import { TrainingLayout, TrainingPanel, type SessionResult } from '../training/TrainingPanel';
+import { ArrowCounterClockwiseIcon, ArrowRightIcon, EyeIcon, LightbulbIcon } from '../ui/icons';
+import { ExploreStatus, TrainingLayout, TrainingPanel, type SessionResult } from '../training/TrainingPanel';
 
 interface PuzzleViewProps {
   puzzle: Puzzle;
@@ -47,8 +49,9 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
   const [step, setStep] = useState(1);
   const [fen, setFen] = useState(puzzle.fen);
   const [lastMove, setLastMove] = useState<string | undefined>();
-  const [selected, setSelected] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
+  // Problema terminado: lances livres a partir de `start` (para voltar).
+  const [free, setFree] = useState<{ start: { fen: string; lastMove?: string }; sans: string[] } | null>(null);
   const [pose, setPose] = useState<Pose>('neutro');
   const boardOptions = useBoardOptions();
   const [message, setMessage] = useState<string[]>([]);
@@ -60,12 +63,14 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   // O lance do adversário que arma o problema.
-  useEffect(() => {
+  const playSetup = () =>
     later(500, () => {
       setFen(puzzlePosition(puzzle, 1));
       setLastMove(puzzle.moves[0]);
       setPhase('playing');
     });
+  useEffect(() => {
+    playSetup();
   }, [puzzle]);
 
   const explanation = useMemo(
@@ -102,11 +107,11 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
     const uci = `${from}${to}${promotion}`;
     const verdict = checkPuzzleMove(puzzle, step, uci);
     if (verdict.kind === 'illegal') return false;
-    setSelected(null);
     setFen(apply(position, uci));
     setLastMove(uci);
 
     if (verdict.kind === 'wrong') {
+      playSound('wrong', 0.12);
       failed.current = true;
       report(false);
       setPose('errou');
@@ -122,6 +127,7 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
 
     setHint(false);
     if (verdict.done) {
+      playSound('correct', 0.12);
       setMessage([
         `${toPtSan(verdict.san)}${failed.current ? '' : ' de primeira'}. Resolvido!`,
         ...(explanation ? [explanation] : []),
@@ -143,19 +149,53 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
     return true;
   };
 
-  const onSquareClick = ({ piece, square }: { piece: { pieceType: string } | null; square: string }) => {
-    if (phase !== 'playing') return;
-    if (piece && piece.pieceType[0] === color) {
-      setSelected(square === selected ? null : square);
-      return;
-    }
-    if (selected && !tryMove(selected, square)) setSelected(null);
+  useMoveSounds(fen, lastMove);
+  const finished = phase === 'solved' || phase === 'revealed';
+
+  /** Lance livre depois de terminar (qualquer lado, na vez dele). */
+  const freeMove = (from: string, to: string): boolean => {
+    const next = playFree(fen, from, to);
+    if (!next) return false;
+    setFree((current) => ({ start: current?.start ?? { fen, lastMove }, sans: [...(current?.sans ?? []), next.san] }));
+    setFen(next.fen);
+    setLastMove(next.uci);
+    return true;
   };
+  const backToStart = () => {
+    if (!free) return;
+    setFen(free.start.fen);
+    setLastMove(free.start.lastMove);
+    setFree(null);
+  };
+
+  /** Do zero, valendo só como prática: o resultado do problema já foi contado. */
+  const tryAgain = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    reported.current = true;
+    setFree(null);
+    setHint(false);
+    setStep(1);
+    setFen(puzzle.fen);
+    setLastMove(undefined);
+    setPose('neutro');
+    setMessage(['De novo! Esta tentativa é só para praticar: não mexe no seu nível.']);
+    setPhase('intro');
+    playSetup();
+  };
+
+  const input = useMoveInput({
+    fen,
+    color: phase === 'playing' ? color : finished ? turnOf(fen) : null,
+    onMove: (from, to) => (finished ? freeMove(from, to) : tryMove(from, to)),
+  });
+  const { selected } = input;
 
   const showHint = () => {
     failed.current = true;
     report(false);
     setHint(true);
+    playSound('hint');
     setPose('dica');
     setMessage(['Dica: a peça marcada é a que joga agora.']);
   };
@@ -182,8 +222,8 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
 
   const squareStyles: Record<string, CSSProperties> = {};
   if (lastMove) {
-    squareStyles[lastMove.slice(0, 2)] = LAST_MOVE_STYLE;
-    squareStyles[lastMove.slice(2, 4)] = LAST_MOVE_STYLE;
+    squareStyles[lastMove.slice(0, 2)] = lastMoveStyle(lastMove.slice(0, 2));
+    squareStyles[lastMove.slice(2, 4)] = lastMoveStyle(lastMove.slice(2, 4));
   }
   if (selected) squareStyles[selected] = SELECTED_STYLE;
   const hintSquare = puzzle.moves[step]?.slice(0, 2);
@@ -199,16 +239,14 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
         id: 'izichess-puzzle',
         position: fen,
         boardOrientation: color === 'w' ? 'white' : 'black',
-        allowDragging: phase === 'playing',
-        canDragPiece: ({ piece }) => piece.pieceType[0] === color,
-        onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
-        onSquareClick,
+        ...input.options,
         allowDrawingArrows: false,
         animationDurationInMs: 200,
         ...boardOptions,
         squareRenderer: ({ square, children }) => (
           <div className="relative size-full" style={squareStyles[square]}>
             {children}
+            <MoveTargetMark kind={input.targets.get(square)} />
           </div>
         ),
       }}
@@ -217,9 +255,14 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
 
   const actions =
     phase === 'solved' || phase === 'revealed' ? (
-      <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
-        Próximo problema
-      </Button>
+      <>
+        <Button icon={ArrowCounterClockwiseIcon} onClick={tryAgain}>
+          Tentar de novo
+        </Button>
+        <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
+          Próximo problema
+        </Button>
+      </>
     ) : (
       <>
         <Button icon={LightbulbIcon} onClick={showHint} disabled={hint || phase !== 'playing'}>
@@ -240,6 +283,7 @@ export function PuzzleView({ puzzle, onResult, onNext, results, footer }: Puzzle
           title={title}
           prompt={`${color === 'w' ? 'Você está de brancas.' : 'Você está de pretas.'} Ache a melhor sequência depois do lance do adversário.`}
           messages={message}
+          status={finished ? <ExploreStatus line={free ? formatLine(free.start.fen, free.sans) : null} onReset={backToStart} /> : undefined}
           actions={actions}
           results={results}
           footer={footer}

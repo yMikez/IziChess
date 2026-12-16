@@ -26,11 +26,13 @@ import { savedWeakThemes } from '../../lib/training/puzzles';
 import { PUZZLE_THEMES } from '../../lib/training/themes';
 import { useCoach } from '../coach/useCoach';
 import { CoachFigure } from '../coach/CoachFigure';
-import { HINT_STYLE, LAST_MOVE_STYLE, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
+import { HINT_STYLE, lastMoveStyle, SELECTED_STYLE, SOLUTION_ARROW } from '../ui/board';
+import { MoveTargetMark, playFree, turnOf, useMoveInput } from '../ui/moveInput';
+import { playSound, useMoveSounds } from '../ui/sound';
 import { useBoardOptions } from '../ui/BoardFrame';
 import { Button, LinkButton } from '../ui/Button';
-import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, LightbulbIcon, PlayIcon } from '../ui/icons';
-import { AttemptMarks, TrainingLayout, TrainingPanel, type SessionResult } from './TrainingPanel';
+import { ArrowCounterClockwiseIcon, ArrowLeftIcon, ArrowRightIcon, EyeIcon, LightbulbIcon, PlayIcon } from '../ui/icons';
+import { AttemptMarks, ExploreStatus, TrainingLayout, TrainingPanel, type SessionResult } from './TrainingPanel';
 import { useEngineCheck } from './useEngineCheck';
 
 interface TrainingPageProps {
@@ -100,7 +102,7 @@ export function TrainingPage({ gameKey, onBack }: TrainingPageProps) {
           Voltar
         </Button>
         <div className="min-w-0">
-          <h1 className="font-title text-xl text-fg">{gameKey ? 'Refaça seus erros' : 'Treino do dia'}</h1>
+          <h1 className="font-title text-xl font-extrabold text-fg">{gameKey ? 'Refaça seus erros' : 'Treino do dia'}</h1>
           <p className="text-sm text-subtle">
             {gameKey
               ? 'Os erros desta partida. Ache um lance melhor do que o da partida.'
@@ -172,8 +174,11 @@ function ExerciseView({
   const [phase, setPhase] = useState<Phase>('playing');
   const [fen, setFen] = useState(initial.fen);
   const [lastMove, setLastMove] = useState<string | undefined>();
-  const [selected, setSelected] = useState<string | null>(null);
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
+  // "Tentar de novo" depois de terminar: só prática, não mexe no progresso nem na sessão.
+  const [practice, setPractice] = useState(false);
+  // Exercício terminado: lances livres a partir de `start` (para voltar).
+  const [free, setFree] = useState<{ start: { fen: string; lastMove?: string }; sans: string[] } | null>(null);
   const [feedback, setFeedback] = useState<Feedback>({ pose: 'neutro', paragraphs: [] });
   const [line, setLine] = useState<{ positions: LinePosition[]; step: number } | null>(null);
   const { warmUp, winAfterMove } = useEngineCheck();
@@ -196,6 +201,7 @@ function ExerciseView({
 
   const save = (next: Exercise) => {
     setExercise(next);
+    if (practice) return;
     void exerciseStore()
       .put(next)
       .then(() => refreshBadge())
@@ -209,7 +215,8 @@ function ExerciseView({
 
     if (correct) {
       setPhase('solved');
-      onResult('solved');
+      playSound('correct', 0.12);
+      if (!practice) onResult('solved');
       const firstTry = progress.misses === 0 && hintLevel === 0;
       const isBest = exercise.lines[0]?.moves[0] === uci;
       setFeedback({
@@ -226,6 +233,7 @@ function ExerciseView({
       return;
     }
 
+    playSound('wrong', 0.12);
     const san = toPtSan(verdict.san);
     const why =
       verdict.reason === 'played'
@@ -234,7 +242,7 @@ function ExerciseView({
 
     if (progress.status === 'revealed') {
       setPhase('revealed');
-      onResult('revealed');
+      if (!practice) onResult('revealed');
       setFeedback({
         pose: 'neutro',
         paragraphs: [why, `A solução era ${solution.san}.`, ...(solution.text ? [solution.text] : [])],
@@ -268,7 +276,6 @@ function ExerciseView({
     const verdict = judgeMove(exercise, uci);
     if (verdict.kind === 'illegal') return false;
 
-    setSelected(null);
     setFen(board.move({ from, to, promotion: promotion || undefined }).after);
     setLastMove(uci);
 
@@ -289,22 +296,12 @@ function ExerciseView({
     return true;
   };
 
-  const onSquareClick = ({ piece, square }: { piece: { pieceType: string } | null; square: string }) => {
-    if (phase !== 'playing') return;
-    if (piece && piece.pieceType[0] === exercise.color) {
-      setSelected(square === selected ? null : square);
-      return;
-    }
-    if (selected) {
-      if (!tryMove(selected, square)) setSelected(null);
-    }
-  };
-
   const showHint = () => {
     const level = (hintLevel + 1) as 1 | 2;
     const hint = hintFor(exercise, level);
     if (!hint) return;
     setHintLevel(level);
+    playSound('hint');
     save({ ...exercise, progress: { ...exercise.progress, hints: level } });
     setFeedback({ pose: 'dica', paragraphs: [`Dica: ${hint.text}`] });
   };
@@ -312,15 +309,30 @@ function ExerciseView({
   const reveal = () => {
     save({ ...exercise, progress: revealProgress(exercise.progress) });
     setPhase('revealed');
-    onResult('revealed');
+    if (!practice) onResult('revealed');
     setFeedback({ pose: 'neutro', paragraphs: [`A solução era ${solution.san}.`, ...(solution.text ? [solution.text] : [])] });
   };
 
   const playSolution = useCallback(() => {
     const best = exercise.lines[0];
     if (!best) return;
+    setFree(null);
     setLine({ positions: playLine(exercise.fen, best.moves.slice(0, 8)), step: 0 });
   }, [exercise]);
+
+  /** Do zero, valendo só como prática. */
+  const tryAgain = () => {
+    clearTimeout(flash.current);
+    setPractice(true);
+    setExercise((current) => ({ ...current, progress: restart(current.progress) }));
+    setPhase('playing');
+    setFen(exercise.fen);
+    setLastMove(undefined);
+    setHintLevel(0);
+    setLine(null);
+    setFree(null);
+    setFeedback({ pose: 'neutro', paragraphs: ['De novo! Esta tentativa é só para praticar: não conta no seu progresso.'] });
+  };
 
   // Toca a linha da solução, um lance por vez.
   useEffect(() => {
@@ -332,11 +344,39 @@ function ExerciseView({
   const linePosition = line && line.step > 0 ? line.positions[line.step - 1] : undefined;
   const boardFen = line ? (linePosition?.fen ?? exercise.fen) : fen;
   const boardLastMove = line ? linePosition?.uci : lastMove;
+  useMoveSounds(boardFen, boardLastMove);
+  const finished = phase === 'solved' || phase === 'revealed';
+  const linePlaying = line !== null && line.step < line.positions.length;
+
+  /** Lance livre depois de terminar (qualquer lado, na vez dele). */
+  const freeMove = (from: string, to: string): boolean => {
+    const next = playFree(boardFen, from, to);
+    if (!next) return false;
+    clearTimeout(flash.current);
+    setFree((current) => ({ start: current?.start ?? { fen: boardFen, lastMove: boardLastMove }, sans: [...(current?.sans ?? []), next.san] }));
+    setLine(null);
+    setFen(next.fen);
+    setLastMove(next.uci);
+    return true;
+  };
+  const backToStart = () => {
+    if (!free) return;
+    setFen(free.start.fen);
+    setLastMove(free.start.lastMove);
+    setFree(null);
+  };
+
+  const input = useMoveInput({
+    fen: boardFen,
+    color: phase === 'playing' && !line ? exercise.color : finished && !linePlaying ? turnOf(boardFen) : null,
+    onMove: (from, to) => (finished ? freeMove(from, to) : tryMove(from, to)),
+  });
+  const { selected } = input;
 
   const squareStyles: Record<string, CSSProperties> = {};
   if (boardLastMove) {
-    squareStyles[boardLastMove.slice(0, 2)] = LAST_MOVE_STYLE;
-    squareStyles[boardLastMove.slice(2, 4)] = LAST_MOVE_STYLE;
+    squareStyles[boardLastMove.slice(0, 2)] = lastMoveStyle(boardLastMove.slice(0, 2));
+    squareStyles[boardLastMove.slice(2, 4)] = lastMoveStyle(boardLastMove.slice(2, 4));
   }
   if (selected) squareStyles[selected] = SELECTED_STYLE;
   if (phase === 'playing') {
@@ -364,17 +404,15 @@ function ExerciseView({
         id: 'izichess-training',
         position: boardFen,
         boardOrientation: exercise.color === 'w' ? 'white' : 'black',
-        allowDragging: phase === 'playing' && !line,
-        canDragPiece: ({ piece }) => piece.pieceType[0] === exercise.color,
-        onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
-        onSquareClick,
+        ...input.options,
         allowDrawingArrows: false,
-        arrows,
+        arrows: free ? [] : arrows,
         animationDurationInMs: 160,
         ...boardOptions,
         squareRenderer: ({ square, children }) => (
           <div className="relative size-full" style={squareStyles[square]}>
             {children}
+            <MoveTargetMark kind={input.targets.get(square)} />
           </div>
         ),
       }}
@@ -386,6 +424,9 @@ function ExerciseView({
       <>
         <Button icon={PlayIcon} onClick={playSolution} title={solutionLine}>
           Ver a linha
+        </Button>
+        <Button icon={ArrowCounterClockwiseIcon} onClick={tryAgain}>
+          Tentar de novo
         </Button>
         <Button variant="primary" iconAfter={ArrowRightIcon} onClick={onNext}>
           Próximo exercício
@@ -420,6 +461,11 @@ function ExerciseView({
         <p className="mt-3 font-num text-sm text-info">
           {formatLine(exercise.fen, line.positions.slice(0, Math.max(1, line.step)).map((position) => position.san))}
         </p>
+      )}
+      {finished && !linePlaying && (
+        <div className="mt-3">
+          <ExploreStatus line={free ? formatLine(free.start.fen, free.sans) : null} onReset={backToStart} />
+        </div>
       )}
     </>
   );
@@ -468,7 +514,7 @@ function EmptyState({
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
       <CoachFigure coach={coach.id} pose={pose} size={112} className="mb-4" decorative />
-      <h2 className="text-lg font-extrabold text-fg">{title}</h2>
+      <h2 className="font-title text-lg font-extrabold text-fg">{title}</h2>
       {text && <p className="mt-2 text-md text-muted">{text}</p>}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         {action && (

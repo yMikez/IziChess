@@ -8,6 +8,7 @@ import { badgeEnabled, refreshBadge, setBadgeEnabled } from '../../lib/training/
 import { loadPuzzleProgress } from '../../lib/training/puzzles';
 import { CoachPicker } from '../coach/CoachPicker';
 import { BoardCard } from './BoardCard';
+import { SoundCard } from './SoundCard';
 import { downloadText } from '../review/ExportPanel';
 import { Button } from '../ui/Button';
 import { DownloadSimpleIcon, InfoIcon, TrashIcon, UploadSimpleIcon } from '../ui/icons';
@@ -26,6 +27,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
         <UsernameCard />
         <CoachPicker />
         <BoardCard />
+        <SoundCard />
         <StrengthCard />
         <BadgeCard />
         <DataCard />

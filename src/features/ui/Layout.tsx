@@ -25,7 +25,7 @@ export function Card({
     <Tag id={id} className={`rounded-card border border-line bg-surface p-5 ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          {title && <h2 className="text-md font-extrabold text-fg">{title}</h2>}
+          {title && <h2 className="font-title text-md font-extrabold text-fg">{title}</h2>}
           {action}
         </div>
       )}
@@ -58,7 +58,7 @@ export function PageHeader({
         </Button>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="font-title text-xl text-fg">{title}</h1>
+        <h1 className="font-title text-xl font-extrabold text-fg">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-subtle">{subtitle}</p>}
       </div>
       {children}

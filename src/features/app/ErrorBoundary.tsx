@@ -40,11 +40,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center px-6 py-20 text-center" role="alert">
         <CoachFigure coach="pocoto" pose="erro-grave" size={112} decorative />
-        <h1 className="mt-4 font-title text-xl text-fg">Ih, tropecei aqui.</h1>
+        <h1 className="mt-4 font-title text-xl font-extrabold text-fg">Ih, tropecei aqui.</h1>
         <p className="mt-2 text-md text-muted">
           Esta tela deu um erro que eu não esperava. Suas análises e seu progresso estão guardados; nada se perdeu.
         </p>
-        <pre className="mt-4 max-w-full overflow-x-auto rounded-chip border border-line bg-surface px-3 py-2 text-left font-num text-xs text-danger">
+        <pre className="mt-4 max-w-full overflow-x-auto rounded-chip border border-line bg-surface px-3 py-2 text-left font-code text-xs text-danger">
           {error.message || String(error)}
         </pre>
         <div className="mt-6 flex gap-3">

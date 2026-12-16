@@ -100,7 +100,7 @@ export function CoachPanel({ review, ply, summary, moments, side, activeLine, on
       />
       <div aria-live="polite">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-num text-md font-semibold text-fg">{title}</h3>
+          <h3 className="font-title text-lg font-extrabold text-fg">{title}</h3>
           {move && <ClassificationBadge key={ply} classification={move.classification} withLabel className="anim-pop" />}
           {evaluation && <span className="ml-auto font-num text-sm font-semibold text-fg">{evaluation.scoreText}</span>}
         </div>
@@ -223,7 +223,7 @@ function MomentList({ moments, review, onSelect }: { moments: KeyMoment[]; revie
                 onClick={() => onSelect(moment.ply)}
                 className="press flex min-h-9 w-full items-center gap-2 rounded-chip border border-line px-2.5 py-1.5 text-left text-sm hover:border-subtle hover:bg-surface-2"
               >
-                <ClassificationBadge classification={moment.classification} decorative />
+                <ClassificationBadge classification={moment.classification} decorative size="sm" />
                 <span className="font-num font-semibold text-fg">{moveLabel(moment)}</span>
                 <span className="min-w-0 truncate text-subtle">
                   {style.label} · {name}

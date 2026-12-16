@@ -15,6 +15,15 @@ Extensão do Chrome que analisa suas partidas **terminadas** do chess.com com o 
 - **Tela de erro com o Pocotó** se alguma tela quebrar, aviso claro se o Chrome não liberar a memória compartilhada do motor, e armazenamento ilimitado (`unlimitedStorage`) para o Chrome não apagar o histórico quando o disco aperta.
 - **Sobre** (rodapé da tela inicial): versão, privacidade, jogo limpo, atalhos de teclado, créditos e licenças.
 
+### Fase 6 (identidade visual e tabuleiro livre)
+
+- **Visual de cartum dos anos 30:** o Pocotó e o elenco em poses de verdade, cores vivas, Fraunces macia nos títulos e números, Libre Franklin no texto e Limelight só no logo. As classificações viram selos redondos com contorno de tinta, sempre símbolo e cor juntos, e os ícones são os do Phosphor no peso cheio.
+- **Tabuleiro:** temas Marfim, Papel e Noite, peças clássicas ou do IziChess e um modo 3D opcional, nas configurações.
+- **Casas possíveis:** escolher ou arrastar uma peça marca as casas para onde ela pode ir (bolinha na casa vazia, anel em volta do que pode ser capturado), na revisão, no treino e nos problemas.
+- **Sua linha na revisão:** mexa as peças em qualquer posição da partida (ou de uma variante do coach) para testar uma ideia. O Stockfish avalia cada posição da sua linha, ← e → andam por ela e **Voltar à partida** (Esc) volta para onde você estava.
+- **Sons:** madeira quando as peças andam (captura, roque, xeque e promoção têm o seu), xilofone de desenho animado no acerto e no erro, brilho no lance brilhante e um apito caindo no erro grave. São sintetizados na hora com a Web Audio (`src/lib/sound`), sem arquivos de áudio. Liga, desliga e volume nas configurações.
+- **Depois do exercício:** no treino e nos problemas, o tabuleiro fica livre para explorar (com **Voltar à posição**), e **Tentar de novo** refaz do zero só como prática, sem contar no progresso nem no seu nível.
+
 ### Fase 4 (coaches e treino)
 
 - **Três coaches:** Vovó Torre (iniciante: explica o que é cada tática e sugere um hábito depois de cada erro), Pocotó (intermediário) e Mestre Bispo (avançado: mostra a avaliação do motor e linhas mais longas). A escolha fica nas configurações e no rodapé do painel do coach.
@@ -131,11 +140,12 @@ src/
     batch/                 fila da análise em lote
     storage/               banco local (IndexedDB): análises, exercícios e backup
     board/                 tema do tabuleiro, jogo de peças e 3D
+    sound/                 sons sintetizados (Web Audio) e a configuração deles
     bench/                 benchmark e comparação entre configurações
   data/openings.json       aberturas (Lichess, CC0)
   data/puzzles.json        problemas por tema (Lichess, CC0), gerado por scripts/build-puzzles.ts
   assets/personagens/      Pocotó, elenco, peças e logo (webp; o build gera 160 e 360 px)
-  assets/fonts/            Limelight, Libre Franklin, JetBrains Mono (OFL)
+  assets/fonts/            Limelight, Libre Franklin, Fraunces (OFL)
   styles/tokens.css        cores, fontes, tamanhos e movimento do guia de design
 tests/                     testes de integração com o motor (Node)
 scripts/                   benchmark, validação, aberturas, puzzles, personagens e ícones
@@ -168,7 +178,7 @@ O banco de aberturas é do projeto [lichess-org/chess-openings](https://github.c
 
 Os puzzles são do [banco de puzzles do Lichess](https://database.lichess.org/#puzzles) (CC0). A amostra usada para medir o detector de táticas fica só em `data-dev/` (fora do git); os 1.163 problemas por tema vão na extensão em `src/data/puzzles.json`.
 
-As fontes (Limelight, Libre Franklin, JetBrains Mono) são SIL Open Font License 1.1, com os textos em `public/fonts/`. Os ícones são do [Phosphor](https://phosphoricons.com) (MIT). O Pocotó, o elenco, as peças do IziChess e o logo são do próprio IziChess.
+As fontes (Limelight, Libre Franklin, Fraunces) são SIL Open Font License 1.1, com os textos em `public/fonts/`. Os ícones são do [Phosphor](https://phosphoricons.com) (MIT). O Pocotó, o elenco, as peças do IziChess e o logo são do próprio IziChess.
 
 Os créditos e as licenças também aparecem na página **Sobre**, dentro da extensão.
 
