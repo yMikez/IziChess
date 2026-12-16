@@ -41,10 +41,11 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
   const badgeSquare = lastMove?.slice(2, 4);
 
   return (
-    <div className="flex gap-3">
+    // Uma coluna: o tabuleiro ocupa no máximo 55% da altura, para o coach caber logo abaixo.
+    <div className="flex justify-center gap-3">
       <EvalBar review={review} ply={ply} orientation={orientation} />
       <div
-        className={`aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-chip ${
+        className={`aspect-square w-full max-w-[min(55vh,100%)] overflow-hidden rounded-chip full:max-w-[min(calc(100vh-11rem),760px)] ${
           variant ? 'ring-2 ring-info/70' : ''
         }`}
       >

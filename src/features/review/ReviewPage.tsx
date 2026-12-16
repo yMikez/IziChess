@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { GameReview, MoveReview } from '../../lib/analysis/types';
 import type { ParsedGame } from '../../lib/chess/game';
 import { playLine, type LinePosition } from '../../lib/chess/notation';
@@ -17,6 +17,7 @@ import {
   ArrowLeftIcon,
   ArrowSquareOutIcon,
   ArrowsDownUpIcon,
+  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   FlagIcon,
@@ -26,6 +27,7 @@ import {
   XIcon,
 } from '../ui/icons';
 import { ProgressBar } from '../ui/Layout';
+import { FULL_QUERY, useMediaQuery } from '../ui/useMediaQuery';
 import { useGameAnalysis, type AnalysisState, type Reanalyze } from './useGameAnalysis';
 
 interface ReviewPageProps {
@@ -59,6 +61,7 @@ declare global {
 
 export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white', onBack }: ReviewPageProps) {
   const analysis = useGameAnalysis(game, pgn);
+  const full = useMediaQuery(FULL_QUERY);
   const { review } = analysis;
   const lastPly = review.positions.length - 1;
   const [ply, setPly] = useState(0);
@@ -160,8 +163,48 @@ export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white
 
   const { headers } = review;
 
+  const board = <BoardPanel review={review} ply={ply} orientation={orientation} variant={variantBoard(variant)} />;
+  const controls = variant ? (
+    <VariantBar variant={variant} onStep={stepVariant} onClose={() => setVariant(null)} />
+  ) : (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <IconButton label="Início (Home)" icon={SkipBackIcon} onClick={() => go(0)} />
+      <IconButton label="Lance anterior (←)" icon={CaretLeftIcon} onClick={() => go(ply - 1)} />
+      <IconButton label="Próximo lance (→)" icon={CaretRightIcon} onClick={() => go(ply + 1)} />
+      <IconButton label="Fim (End)" icon={SkipForwardIcon} onClick={() => go(lastPly)} />
+      <IconButton
+        label="Virar o tabuleiro (F)"
+        icon={ArrowsDownUpIcon}
+        onClick={() => setOrientation((current) => (current === 'white' ? 'black' : 'white'))}
+      />
+      {insights.moments.length > 0 && (
+        <Button icon={FlagIcon} onClick={goToNextMoment} title="Próximo momento-chave (M)">
+          Próximo momento-chave
+        </Button>
+      )}
+    </div>
+  );
+  const graph = (
+    <section className="rounded-card border border-line bg-surface p-4">
+      <EvalGraph review={review} selectedPly={ply} onSelect={go} />
+    </section>
+  );
+  const coach = (
+    <CoachPanel
+      review={review}
+      ply={ply}
+      summary={insights.summary}
+      moments={insights.moments}
+      activeLine={variant?.line}
+      onShowLine={showLine}
+      onSelectPly={go}
+    />
+  );
+  const summary = <PlayerSummary review={review} phases={insights.phases} />;
+  const exportPanel = analysis.phase === 'done' ? <ExportPanel review={review} /> : null;
+
   return (
-    <div className="mx-auto max-w-[1400px] px-6 py-6">
+    <div className="mx-auto max-w-[1400px] px-4 py-4 half:px-6 half:py-6">
       <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={onBack} className="-ml-2">
           Voltar
@@ -206,51 +249,56 @@ export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white
         <AnalysisStatus analysis={analysis} />
       </header>
 
-      <div className="grid gap-6 full:grid-cols-[minmax(0,auto)_minmax(380px,1fr)]">
-        <div className="min-w-0 space-y-4">
-          <BoardPanel review={review} ply={ply} orientation={orientation} variant={variantBoard(variant)} />
-          {variant ? (
-            <VariantBar variant={variant} onStep={stepVariant} onClose={() => setVariant(null)} />
-          ) : (
-            <div className="flex items-center justify-center gap-2">
-              <IconButton label="Início (Home)" icon={SkipBackIcon} onClick={() => go(0)} />
-              <IconButton label="Lance anterior (←)" icon={CaretLeftIcon} onClick={() => go(ply - 1)} />
-              <IconButton label="Próximo lance (→)" icon={CaretRightIcon} onClick={() => go(ply + 1)} />
-              <IconButton label="Fim (End)" icon={SkipForwardIcon} onClick={() => go(lastPly)} />
-              <IconButton
-                label="Virar o tabuleiro (F)"
-                icon={ArrowsDownUpIcon}
-                onClick={() => setOrientation((current) => (current === 'white' ? 'black' : 'white'))}
-              />
-              {insights.moments.length > 0 && (
-                <Button icon={FlagIcon} onClick={goToNextMoment} title="Próximo momento-chave (M)">
-                  Próximo momento-chave
-                </Button>
-              )}
-            </div>
-          )}
-          <section className="rounded-card border border-line bg-surface p-4">
-            <EvalGraph review={review} selectedPly={ply} onSelect={go} />
-          </section>
+      {full ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(360px,420px)] gap-6">
+          <div className="mx-auto w-full max-w-[calc(min(100vh-11rem,760px)+3rem)] min-w-0 space-y-4">
+            {board}
+            {controls}
+            {graph}
+          </div>
+          <div className="min-w-0 space-y-4">
+            {coach}
+            <section className="rounded-card border border-line bg-surface p-3">
+              <MoveList review={review} selectedPly={ply} onSelect={go} />
+            </section>
+            {summary}
+            {exportPanel}
+          </div>
         </div>
+      ) : (
+        // Meia tela e menor: uma coluna, com o comentário do coach logo abaixo do tabuleiro.
+        <div className="mx-auto max-w-[760px] space-y-4">
+          {board}
+          {coach}
+          {controls}
+          <section className="rounded-card border border-line bg-surface p-1">
+            <MoveList review={review} selectedPly={ply} onSelect={go} layout="strip" />
+          </section>
+          <CollapsedGraph>{graph}</CollapsedGraph>
+          {summary}
+          {exportPanel}
+        </div>
+      )}
+    </div>
+  );
+}
 
-        <div className="min-w-0 space-y-4">
-          <CoachPanel
-            review={review}
-            ply={ply}
-            summary={insights.summary}
-            moments={insights.moments}
-            activeLine={variant?.line}
-            onShowLine={showLine}
-            onSelectPly={go}
-          />
-          <section className="rounded-card border border-line bg-surface p-3">
-            <MoveList review={review} selectedPly={ply} onSelect={go} />
-          </section>
-          <PlayerSummary review={review} phases={insights.phases} />
-          {analysis.phase === 'done' && <ExportPanel review={review} />}
-        </div>
-      </div>
+/** No layout de uma coluna, o gráfico fica atrás de "Ver gráfico". */
+function CollapsedGraph({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={open ? CaretDownIcon : CaretRightIcon}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className={open ? 'mb-2' : ''}
+      >
+        {open ? 'Esconder o gráfico' : 'Ver gráfico'}
+      </Button>
+      {open && children}
     </div>
   );
 }
