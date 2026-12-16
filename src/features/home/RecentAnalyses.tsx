@@ -28,7 +28,7 @@ export function RecentAnalyses({ onOpen }: RecentAnalysesProps) {
   if (!records || records.length === 0) return null;
 
   return (
-    <Card className="mb-6" title="Análises salvas" description="Abrem na hora, sem rodar o motor de novo.">
+    <Card title="Análises salvas" description="Abrem na hora, sem rodar o motor de novo.">
       <ul className="divide-y divide-line overflow-hidden rounded-card border border-line">
         {records.map(({ key, pgn, summary, analyzedAt }, index) => (
           <li key={key} className="anim-rise" style={stagger(index)}>

@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { SAMPLE_GAMES } from '../../lib/chess/sample-games';
 import { saveBatch } from '../../lib/batch/queue';
 import { ChessComGames } from './ChessComGames';
+import { HomeSummary } from './HomeSummary';
 import { RecentAnalyses } from './RecentAnalyses';
 import { TrainingCard } from './TrainingCard';
 import { CoachFigure } from '../coach/CoachFigure';
-import { Button, IconLink, LinkButton } from '../ui/Button';
-import { GearSixIcon, MagnifyingGlassIcon, UserIcon } from '../ui/icons';
+import { Button, buttonClass, IconLink, LinkButton } from '../ui/Button';
+import { CaretDownIcon, GearSixIcon, MagnifyingGlassIcon, UserIcon } from '../ui/icons';
 import { Card } from '../ui/Layout';
 
 interface HomePageProps {
@@ -17,8 +18,10 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
   const [pgn, setPgn] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [pgnOpen, setPgnOpen] = useState(false);
 
   const open = (text: string) => setError(onOpenPgn(text));
+  const openSaved = (text: string) => setImportError(onOpenPgn(text));
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
@@ -36,46 +39,65 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
         </nav>
       </header>
 
-      <TrainingCard />
-      <RecentAnalyses onOpen={(saved) => setImportError(onOpenPgn(saved))} />
-
-      <ChessComGames
-        onOpen={(game) => setImportError(onOpenPgn(game.pgn))}
-        onAnalyzeBatch={(items) => {
-          saveBatch(items);
-          location.hash = '#/lote';
-        }}
-      />
-      {importError && <p className="mt-2 text-sm text-danger">{importError}</p>}
-
-      <Card
-        className="mt-6"
-        title="Colar um PGN"
-        description="Qualquer partida terminada, de qualquer site. No chess.com: menu da partida, Compartilhar, PGN."
-      >
-        <textarea
-          aria-label="PGN da partida"
-          className="h-40 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-num text-sm text-fg placeholder:text-subtle"
-          placeholder={'[Event "Live Chess"]\n...\n1. e4 e5 2. Nf3 Nc6 ...'}
-          value={pgn}
-          onChange={(event) => setPgn(event.target.value)}
-        />
-        {error && <p className="mt-2 text-sm text-danger">{error}</p>}
-        <Button variant="primary" icon={MagnifyingGlassIcon} className="mt-3" disabled={!pgn.trim()} onClick={() => open(pgn)}>
-          Analisar
-        </Button>
-
-        <div className="mt-6 border-t border-line pt-4">
-          <p className="mb-2 text-sm text-subtle">Ou veja um exemplo:</p>
-          <div className="flex flex-wrap gap-2">
-            {SAMPLE_GAMES.map((game) => (
-              <Button key={game.id} size="sm" onClick={() => open(game.pgn)}>
-                {game.title}
-              </Button>
-            ))}
-          </div>
+      {/* Ordem do guia: o resumo, as partidas e, recolhido, o PGN colado. */}
+      <div className="flex flex-col gap-6">
+        <HomeSummary onOpen={openSaved} />
+        <TrainingCard />
+        <div>
+          <ChessComGames
+            onOpen={(game) => openSaved(game.pgn)}
+            onAnalyzeBatch={(items) => {
+              saveBatch(items);
+              location.hash = '#/lote';
+            }}
+          />
+          {importError && <p className="mt-2 text-sm text-danger">{importError}</p>}
         </div>
-      </Card>
+        <RecentAnalyses onOpen={openSaved} />
+
+        <section>
+          <button
+            type="button"
+            onClick={() => setPgnOpen(!pgnOpen)}
+            aria-expanded={pgnOpen}
+            aria-controls="analisar-pgn"
+            className={buttonClass('ghost', 'sm', '-ml-3')}
+          >
+            <CaretDownIcon aria-hidden className={pgnOpen ? 'rotate-180' : ''} />
+            Analisar um PGN
+          </button>
+          {pgnOpen && (
+            <Card
+              id="analisar-pgn"
+              className="mt-2"
+              description="Qualquer partida terminada, de qualquer site. No chess.com: menu da partida, Compartilhar, PGN."
+            >
+              <textarea
+                aria-label="PGN da partida"
+                className="h-40 w-full rounded-chip border border-line bg-surface-2 px-3 py-2 font-num text-sm text-fg placeholder:text-subtle"
+                placeholder={'[Event "Live Chess"]\n...\n1. e4 e5 2. Nf3 Nc6 ...'}
+                value={pgn}
+                onChange={(event) => setPgn(event.target.value)}
+              />
+              {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+              <Button variant="primary" icon={MagnifyingGlassIcon} className="mt-3" disabled={!pgn.trim()} onClick={() => open(pgn)}>
+                Analisar
+              </Button>
+
+              <div className="mt-6 border-t border-line pt-4">
+                <p className="mb-2 text-sm text-subtle">Ou veja um exemplo:</p>
+                <div className="flex flex-wrap gap-2">
+                  {SAMPLE_GAMES.map((game) => (
+                    <Button key={game.id} size="sm" onClick={() => open(game.pgn)}>
+                      {game.title}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
+        </section>
+      </div>
 
       <footer className="mt-8 flex flex-wrap justify-center gap-1 text-sm">
         {[

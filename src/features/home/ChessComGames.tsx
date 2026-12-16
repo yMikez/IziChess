@@ -7,7 +7,6 @@ import {
   outcomeFor,
   type ArchiveMonth,
   type GameSummary,
-  type Outcome,
 } from '../../lib/chesscom/api';
 import { formatTimeControl, formatWhen, TIME_CLASS_LABELS } from '../../lib/chesscom/format';
 import { savedUsername, saveUsername } from '../../lib/chesscom/settings';
@@ -17,6 +16,7 @@ import { Button } from '../ui/Button';
 import { CheckIcon, MagnifyingGlassIcon, StackIcon } from '../ui/icons';
 import { Card } from '../ui/Layout';
 import { stagger } from '../ui/motion';
+import { OutcomeChip } from './OutcomeChip';
 
 const PAGE = 15;
 
@@ -257,12 +257,6 @@ export function ChessComGames({ onOpen, onAnalyzeBatch }: ChessComGamesProps) {
   );
 }
 
-const OUTCOME_STYLES: Record<Outcome, { label: string; className: string }> = {
-  win: { label: 'Vitória', className: 'border-win/60 text-win' },
-  loss: { label: 'Derrota', className: 'border-loss/60 text-loss' },
-  draw: { label: 'Empate', className: 'border-draw/60 text-draw' },
-};
-
 interface GameRowProps {
   game: GameSummary;
   username: string;
@@ -275,7 +269,6 @@ function GameRow({ game, username, analyzed, onOpen }: GameRowProps) {
   const playedWhite = game.white.username.toLowerCase() === username;
   const me = playedWhite ? game.white : game.black;
   const opponent = playedWhite ? game.black : game.white;
-  const outcome = OUTCOME_STYLES[outcomeFor(me)];
   const reason = endReason(game);
 
   return (
@@ -284,9 +277,7 @@ function GameRow({ game, username, analyzed, onOpen }: GameRowProps) {
       onClick={onOpen}
       className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:bg-surface-2"
     >
-      <span className={`w-20 shrink-0 rounded-chip border px-2 py-1 text-center text-xs font-semibold ${outcome.className}`}>
-        {outcome.label}
-      </span>
+      <OutcomeChip outcome={outcomeFor(me)} className="w-20 text-center" />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-sm text-fg">
           <span

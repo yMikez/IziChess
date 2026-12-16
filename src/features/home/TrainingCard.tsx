@@ -54,8 +54,8 @@ export function TrainingCard() {
     : { label: 'Problemas por tema', href: '#/temas' };
 
   return (
-    <section className="mb-6 flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface p-5">
-      <CoachFigure coach={coach.id} pose={due > 0 ? 'dica' : 'melhor'} size={64} decorative />
+    <section className="flex items-start gap-4 rounded-card border border-line bg-surface p-5">
+      <CoachFigure coach={coach.id} pose={due > 0 ? 'dica' : 'melhor'} size={72} decorative />
       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-extrabold text-fg">Treino do dia</h2>
         <p className="mt-1 text-sm text-muted">
@@ -66,18 +66,24 @@ export function TrainingCard() {
               : 'Analise partidas suas: os erros viram exercícios aqui.'}
           {counts.mastered > 0 && ` ${counts.mastered} ${counts.mastered === 1 ? 'dominado' : 'dominados'}.`}
           {weak && ` Tema a treinar: ${PUZZLE_THEMES[weak].label.toLowerCase()}.`}
-          {puzzleProgress.played > 0 && ` Nível nos problemas: ${puzzleProgress.rating}.`}
+          {puzzleProgress.played > 0 && (
+            <>
+              {' '}
+              Nível nos problemas: <span className="font-num">{puzzleProgress.rating}</span>.
+            </>
+          )}
         </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {due > 0 && (
-          <LinkButton variant="primary" href="#/treino" icon={TargetIcon}>
-            Começar
+        {/* Os botões embaixo do texto: lado a lado, o texto ficava espremido. */}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {due > 0 && (
+            <LinkButton variant="primary" href="#/treino" icon={TargetIcon}>
+              Começar
+            </LinkButton>
+          )}
+          <LinkButton variant={due > 0 ? 'secondary' : 'primary'} href={puzzles.href} icon={PuzzlePieceIcon}>
+            {puzzles.label}
           </LinkButton>
-        )}
-        <LinkButton variant={due > 0 ? 'secondary' : 'primary'} href={puzzles.href} icon={PuzzlePieceIcon}>
-          {puzzles.label}
-        </LinkButton>
+        </div>
       </div>
     </section>
   );

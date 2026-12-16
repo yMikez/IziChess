@@ -10,7 +10,9 @@ export function Card({
   children,
   className = '',
   as: Tag = 'section',
+  id,
 }: {
+  id?: string;
   title?: ReactNode;
   description?: ReactNode;
   /** Botão ou link à direita do título. */
@@ -20,14 +22,14 @@ export function Card({
   as?: 'section' | 'div';
 }) {
   return (
-    <Tag className={`rounded-card border border-line bg-surface p-5 ${className}`}>
+    <Tag id={id} className={`rounded-card border border-line bg-surface p-5 ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {title && <h2 className="text-md font-extrabold text-fg">{title}</h2>}
           {action}
         </div>
       )}
-      {description && <p className="-mt-1 mb-4 text-sm text-subtle">{description}</p>}
+      {description && <p className={`${title || action ? '-mt-1' : ''} mb-4 text-sm text-subtle`}>{description}</p>}
       {children}
     </Tag>
   );
