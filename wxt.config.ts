@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 import { prepareCharacters } from './scripts/personagens';
+import { CHESSCOM_BUTTON_ASSETS } from './src/lib/chesscom/button-assets';
 import { ENGINE_FLAVORS } from './src/lib/engine/flavors';
 
 const STOCKFISH_BIN = resolve(import.meta.dirname, 'node_modules/stockfish/bin');
@@ -32,6 +33,9 @@ export default defineConfig({
     content_security_policy: {
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
     },
+    web_accessible_resources: [
+      { resources: [CHESSCOM_BUTTON_ASSETS.icon, CHESSCOM_BUTTON_ASSETS.font], matches: ['https://www.chess.com/*'] },
+    ],
   },
   hooks: {
     // Copia os motores direto do node_modules para o build, em vez de guardar
@@ -48,6 +52,11 @@ export default defineConfig({
       });
       // Pocotó, elenco, peças e logo em @360 e @160, feitos das mestras de 720 px.
       files.push(...(await prepareCharacters(import.meta.dirname)));
+      // A fonte do botão no chess.com, num caminho fixo (a da página de análise sai com hash).
+      files.push({
+        absoluteSrc: resolve(import.meta.dirname, 'src/assets/fonts/libre-franklin-latin-600-normal.woff2'),
+        relativeDest: CHESSCOM_BUTTON_ASSETS.font,
+      });
     },
   },
 });

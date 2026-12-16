@@ -15,7 +15,7 @@
     "postinstall": "wxt prepare",
     "validate": "wxt build && node scripts/validate.mjs",
     "eval:tactics": "jiti scripts/eval-tactics.ts",
-    "icons": "jiti scripts/make-icons.ts"
+    "personagens": "jiti scripts/recortar-personagens.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

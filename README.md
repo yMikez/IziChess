@@ -91,7 +91,7 @@ Os dados (análises, exercícios, progresso) ficam presos à extensão instalada
 | `npm run bench -- quick` | Só confere que os dois motores carregam e analisam |
 | `npm run validate` | Build + analisa Kasparov × Topalov num Chrome de testes e imprime as classificações (aceita `-- <id> <meio-lance>`) |
 | `node scripts/build-openings.ts` | Baixa o banco de aberturas do Lichess e regera `src/data/openings.json` |
-| `npm run icons` | Regera os ícones da extensão (`public/icon/*.png`) a partir do SVG do Pocotó |
+| `npm run personagens -- <pasta>` | Recorta os personagens, as peças e o logo das artes originais (`src/assets/personagens`) e regera os ícones (`public/icon/*.png`) |
 | `npx jiti scripts/fetch-puzzles.ts [N]` | Baixa N puzzles do Lichess (padrão 60 mil) para `data-dev/puzzles.csv`, só para desenvolvimento |
 | `npx jiti scripts/build-puzzles.ts` | Escolhe os problemas por tema da amostra baixada e regera `src/data/puzzles.json` |
 | `npm run eval:tactics` | Mede precisão e cobertura do detector de táticas nos puzzles baixados |
@@ -107,15 +107,15 @@ src/
     analysis/              página principal: início, revisão, importação, laboratório
   features/
     app/                   tela de erro (quando alguma tela quebra)
-    home/                  tela inicial: partidas do chess.com, PGN, exemplos
-    settings/              configurações (usuário, coach, força, ícone, backup) e Sobre
+    home/                  tela inicial: resumo, partidas do chess.com, PGN, exemplos
+    settings/              configurações (usuário, coach, tabuleiro, força, ícone, backup) e Sobre
     review/                tela de revisão (tabuleiro, gráfico, lances, coach, momentos-chave, exportar PGN)
     training/              treino do dia e "Refaça seus erros"
     batch/                 análise em lote
     profile/               "Seu perfil": padrões entre as partidas
     puzzles/               problemas por tema
-    coach/                 escolha do coach
-    mascot/                o Pocotó em React
+    coach/                 o coach na tela (poses e animações) e a escolha do coach
+    ui/                    botões, cards, ícones (Phosphor), tabuleiro, temas
     import/                abre uma partida do chess.com pelo id
     engine-lab/            laboratório do motor
   lib/
@@ -125,18 +125,22 @@ src/
     eval/                  pontuação → chance de vitória, formatação
     chess/                 PGN → posições, notação em português, partidas de exemplo
     tactics/               detector de táticas (garfo, cravada, espeto...) e análise de linhas
-    coach/                 textos dos coaches, momentos-chave, precisão por fase, PGN anotado
+    coach/                 textos dos coaches, poses, momentos-chave, precisão por fase, PGN anotado
     training/              exercícios, repetição espaçada, problemas por tema, número no ícone
     profile/               perfil: fatos de cada partida e o resumo entre elas
     batch/                 fila da análise em lote
     storage/               banco local (IndexedDB): análises, exercícios e backup
-    mascot/                as expressões do Pocotó em SVG
+    board/                 tema do tabuleiro, jogo de peças e 3D
     bench/                 benchmark e comparação entre configurações
   data/openings.json       aberturas (Lichess, CC0)
   data/puzzles.json        problemas por tema (Lichess, CC0), gerado por scripts/build-puzzles.ts
+  assets/personagens/      Pocotó, elenco, peças e logo (webp; o build gera 160 e 360 px)
+  assets/fonts/            Limelight, Libre Franklin, JetBrains Mono (OFL)
+  styles/tokens.css        cores, fontes, tamanhos e movimento do guia de design
 tests/                     testes de integração com o motor (Node)
-scripts/                   benchmark, validação, aberturas, puzzles, ícones
-public/icon/               ícones da extensão (gerados por npm run icons)
+scripts/                   benchmark, validação, aberturas, puzzles, personagens e ícones
+public/icon/               ícones da extensão (gerados por npm run personagens)
+public/fonts/              licenças das fontes (OFL)
 ```
 
 Os arquivos do motor não ficam no repositório: o build copia de `node_modules/stockfish/bin` (ver o hook em `wxt.config.ts`).
@@ -156,11 +160,15 @@ O Stockfish multi-thread usa `SharedArrayBuffer`, que o Chrome só libera em pá
 
 Nenhuma delas gera aviso na instalação além do acesso ao chess.com.
 
+O botão no chess.com carrega dois arquivos da extensão, os únicos expostos ao site (`web_accessible_resources`): o ícone do logo e a fonte Libre Franklin. O botão não lê nada da página além da URL.
+
 ## Licenças
 
 O banco de aberturas é do projeto [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
 
 Os puzzles são do [banco de puzzles do Lichess](https://database.lichess.org/#puzzles) (CC0). A amostra usada para medir o detector de táticas fica só em `data-dev/` (fora do git); os 1.163 problemas por tema vão na extensão em `src/data/puzzles.json`.
+
+As fontes (Limelight, Libre Franklin, JetBrains Mono) são SIL Open Font License 1.1, com os textos em `public/fonts/`. Os ícones são do [Phosphor](https://phosphoricons.com) (MIT). O Pocotó, o elenco, as peças do IziChess e o logo são do próprio IziChess.
 
 Os créditos e as licenças também aparecem na página **Sobre**, dentro da extensão.
 

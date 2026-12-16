@@ -5,7 +5,7 @@ import { ChessComGames } from './ChessComGames';
 import { HomeSummary } from './HomeSummary';
 import { RecentAnalyses } from './RecentAnalyses';
 import { TrainingCard } from './TrainingCard';
-import { CoachFigure } from '../coach/CoachFigure';
+import { artUrl } from '../../lib/coach/poses';
 import { Button, buttonClass, IconLink, LinkButton } from '../ui/Button';
 import { CaretDownIcon, GearSixIcon, MagnifyingGlassIcon, UserIcon } from '../ui/icons';
 import { Card } from '../ui/Layout';
@@ -25,12 +25,10 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
-      <header className="mb-10 flex items-center gap-4">
-        <CoachFigure coach="pocoto" pose="ola" size={72} decorative />
-        <div className="min-w-0 flex-1">
-          <h1 className="font-title text-xl text-fg">IziChess</h1>
-          <p className="text-md text-subtle">Revise suas partidas com o Stockfish e aprenda com cada lance.</p>
-        </div>
+      {/* Barra do topo (guia, seção 4): o ícone do logo e o nome em Limelight. */}
+      <header className="flex items-center gap-3">
+        <img src={artUrl('logo/logo-icone', 160)} alt="" width={48} height={48} className="size-12 shrink-0" />
+        <h1 className="min-w-0 flex-1 font-title text-xl text-fg">IziChess</h1>
         <nav className="flex shrink-0 items-center gap-2" aria-label="Navegação">
           <LinkButton href="#/perfil" icon={UserIcon}>
             Seu perfil
@@ -38,6 +36,7 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
           <IconLink href="#/config" label="Configurações" icon={GearSixIcon} />
         </nav>
       </header>
+      <p className="mt-2 mb-8 text-md text-subtle">Revise suas partidas com o Stockfish e aprenda com cada lance.</p>
 
       {/* Ordem do guia: o resumo, as partidas e, recolhido, o PGN colado. */}
       <div className="flex flex-col gap-6">
