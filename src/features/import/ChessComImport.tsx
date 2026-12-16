@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { locateGame, type GameKind, type LocateResult } from '../../lib/chesscom/api';
 import { savedUsername } from '../../lib/chesscom/settings';
+import type { PocotoMood } from '../../lib/mascot/pocoto';
+import { Pocoto } from '../mascot/Pocoto';
 
 interface ChessComImportProps {
   kind: GameKind;
@@ -11,6 +13,13 @@ interface ChessComImportProps {
 }
 
 type State = { status: 'searching' } | { status: 'error'; message: string } | Exclude<LocateResult, { status: 'found' }>;
+
+const IMPORT_MOODS: Record<State['status'], PocotoMood> = {
+  searching: 'analyzing',
+  'not-archived': 'thinking',
+  'unknown-players': 'thinking',
+  error: 'worried',
+};
 
 /**
  * Abre uma partida do chess.com pelo id (vinda do botão na página da partida).
@@ -47,14 +56,7 @@ export function ChessComImport({ kind, id, onOpenPgn, onBack }: ChessComImportPr
 
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
-      <div
-        aria-hidden
-        className={`mb-6 flex size-20 items-center justify-center rounded-3xl bg-amber-400 text-6xl text-stone-900 ${
-          state.status === 'searching' ? 'animate-bounce' : ''
-        }`}
-      >
-        ♞
-      </div>
+      <Pocoto mood={IMPORT_MOODS[state.status]} size={96} className="mb-6" decorative />
       <Message state={state} />
       {state.status !== 'searching' && (
         <div className="mt-6 flex gap-3">

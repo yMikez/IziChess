@@ -13,3 +13,14 @@ export function saveUsername(username: string | null): void {
   if (username) localStorage.setItem(USERNAME_KEY, username);
   else localStorage.removeItem(USERNAME_KEY);
 }
+
+/**
+ * As cores da pessoa na partida: a do usuário salvo, se ele jogou; senão as
+ * duas (partida de outra pessoa, ou usuário não informado).
+ */
+export function userColors(headers: Record<string, string>): Array<'w' | 'b'> {
+  const user = savedUsername()?.toLowerCase();
+  if (user && headers.White?.toLowerCase() === user) return ['w'];
+  if (user && headers.Black?.toLowerCase() === user) return ['b'];
+  return ['w', 'b'];
+}

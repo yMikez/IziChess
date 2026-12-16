@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { SAMPLE_GAMES } from '../../lib/chess/sample-games';
 import { ChessComGames } from './ChessComGames';
+import { RecentAnalyses } from './RecentAnalyses';
+import { TrainingCard } from './TrainingCard';
+import { Pocoto } from '../mascot/Pocoto';
 
 interface HomePageProps {
   onOpenPgn: (pgn: string) => string | null;
@@ -16,17 +19,15 @@ export function HomePage({ onOpenPgn }: HomePageProps) {
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
       <header className="mb-10 flex items-center gap-4">
-        <div
-          aria-hidden
-          className="flex size-16 items-center justify-center rounded-2xl bg-amber-400 text-5xl text-stone-900 shadow-lg shadow-amber-400/20"
-        >
-          ♞
-        </div>
+        <Pocoto mood="happy" size={72} />
         <div>
           <h1 className="text-4xl font-bold tracking-tight text-stone-50">IziChess</h1>
           <p className="text-stone-400">Revise suas partidas com o Stockfish e aprenda com cada lance.</p>
         </div>
       </header>
+
+      <TrainingCard />
+      <RecentAnalyses onOpen={(saved) => setImportError(onOpenPgn(saved))} />
 
       <ChessComGames onOpen={(game) => setImportError(onOpenPgn(game.pgn))} />
       {importError && <p className="mt-2 text-sm text-rose-300">{importError}</p>}

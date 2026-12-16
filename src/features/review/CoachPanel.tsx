@@ -1,55 +1,70 @@
-import type { GameReview, MoveReview } from '../../lib/analysis/types';
+import { useMemo } from 'react';
+import type { GameReview } from '../../lib/analysis/types';
 import { formatLine, moveNumberLabel, toPtSan, uciLineToSan } from '../../lib/chess/notation';
+import type { ShowLine } from '../../lib/coach/explain';
+import { explainPly } from '../../lib/coach/from-review';
+import { forColor } from '../../lib/analysis/review';
+import { moveLabel, type KeyMoment } from '../../lib/coach/moments';
+import type { PocotoMood } from '../../lib/mascot/pocoto';
+import { Pocoto } from '../mascot/Pocoto';
 import { CLASSIFICATIONS } from './classification';
 
 interface CoachPanelProps {
   review: GameReview;
   ply: number;
+  /** Resumo da partida e momentos-chave (vazios até a análise terminar). */
+  summary: string[];
+  moments: KeyMoment[];
+  /** Linha sendo mostrada no tabuleiro agora (para destacar o botão). */
+  activeLine?: ShowLine;
+  onShowLine: (line: ShowLine) => void;
+  onSelectPly: (ply: number) => void;
 }
 
-const percent = (points: number) => `${Math.round(points)}%`;
-
-/**
- * O comentário do lance selecionado. Por enquanto, frases montadas a partir
- * dos fatos da análise. A fase 3 traz as explicações táticas de verdade.
- */
-export function CoachPanel({ review, ply }: CoachPanelProps) {
+/** O comentário do Pocotó sobre o lance selecionado; na posição inicial, o resumo da partida. */
+export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLine, onSelectPly }: CoachPanelProps) {
   const move = ply > 0 ? review.moves[ply - 1] : undefined;
   const before = ply > 0 ? review.positions[ply - 1] : undefined;
   const position = review.positions[ply]!;
   const evaluation = review.evals[ply];
+  // A análise tática leva alguns milissegundos: só refaz quando o lance ou a análise mudam.
+  const explanation = useMemo(() => explainPly(review, ply), [review, ply]);
 
   let title: string;
-  let body: string[];
-  let style = undefined as (typeof CLASSIFICATIONS)[keyof typeof CLASSIFICATIONS] | undefined;
+  let paragraphs: string[];
+  let lines: ShowLine[] = [];
+  let mood: PocotoMood;
+  const style = move ? CLASSIFICATIONS[move.classification] : undefined;
+
+  const momentIndex = moments.findIndex((moment) => moment.ply === ply);
 
   if (ply === 0) {
-    title = 'Posição inicial';
-    body = ['Use as setas do teclado ou clique nos lances para navegar pela partida.'];
-  } else if (!move || !before) {
+    title = 'Resumo do Pocotó';
+    paragraphs = summary.length ? summary : ['O Pocotó monta o resumo quando a análise terminar.'];
+    mood = summary.length ? 'happy' : 'analyzing';
+  } else if (!move || !before || !explanation) {
     title = `${moveNumberLabel(review.positions[ply - 1]!.fen)} ${toPtSan(position.lastMove!.san)}`;
-    body = ['Ainda analisando este lance…'];
+    paragraphs = ['Ainda analisando este lance…'];
+    mood = 'analyzing';
   } else {
-    style = CLASSIFICATIONS[move.classification];
     title = `${moveNumberLabel(before.fen)} ${toPtSan(move.san)}`;
-    body = describe(review, move);
+    paragraphs = explanation.paragraphs;
+    lines = explanation.lines;
+    mood = explanation.mood;
   }
 
-  const bestLine = bestLineText(review, ply);
-
   return (
-    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
+    <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4" aria-live="polite">
       <div className="flex items-start gap-3">
-        <div
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-2xl text-stone-900"
-          title="Pocotó"
-        >
-          ♞
-        </div>
+        <Pocoto key={`${ply}-${mood}`} mood={mood} size={56} className="-mt-1 -ml-1" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold text-stone-50">{title}</h3>
+            {momentIndex >= 0 && (
+              <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-xs text-amber-200">
+                Momento-chave {momentIndex + 1} de {moments.length}
+              </span>
+            )}
             {style && (
               <span
                 className="flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-white"
@@ -60,25 +75,38 @@ export function CoachPanel({ review, ply }: CoachPanelProps) {
               </span>
             )}
             {evaluation && (
-              <span className="ml-auto text-sm font-semibold text-stone-200 tabular-nums">
-                {evaluation.scoreText}
-              </span>
+              <span className="ml-auto text-sm font-semibold text-stone-200 tabular-nums">{evaluation.scoreText}</span>
             )}
           </div>
-          {body.map((paragraph) => (
+          {paragraphs.map((paragraph) => (
             <p key={paragraph} className="mt-1.5 text-sm leading-relaxed text-stone-300">
               {paragraph}
             </p>
           ))}
-          {bestLine && (
-            <p className="mt-2 text-xs text-stone-400">
-              <span className="text-stone-500">{bestLine.label}: </span>
-              <span className="font-mono text-stone-300">{bestLine.text}</span>
-            </p>
+
+          {ply === 0 && moments.length > 0 && <MomentList moments={moments} review={review} onSelect={onSelectPly} />}
+
+          {lines.length > 0 && (
+            <div className="mt-3 space-y-1.5">
+              {lines.map((line) => (
+                <LineButton
+                  key={line.label}
+                  line={line}
+                  active={activeLine?.label === line.label && activeLine.fen === line.fen}
+                  onClick={() => onShowLine(line)}
+                />
+              ))}
+            </div>
           )}
+
           {move && (
             <p className="mt-2 text-[11px] text-stone-500">
               {move.deep ? 'Confirmado na análise profunda.' : 'Análise rápida (pode mudar no refino).'}
+            </p>
+          )}
+          {ply === 0 && (
+            <p className="mt-3 text-[11px] text-stone-500">
+              Setas: navegar · M: próximo momento-chave · F: virar o tabuleiro
             </p>
           )}
         </div>
@@ -87,58 +115,67 @@ export function CoachPanel({ review, ply }: CoachPanelProps) {
   );
 }
 
-function describe(review: GameReview, move: MoveReview): string[] {
-  const before = review.positions[move.ply - 1]!;
-  const bestSan = move.bestMove ? uciLineToSan(before.fen, [move.bestMove])[0] : undefined;
-  const lost = percent(move.loss);
-
-  switch (move.classification) {
-    case 'brilliant':
-      return [
-        'Que lance! Você entregou material de propósito, e o motor confirma que é o melhor caminho.',
-        move.winBefore > 90
-          ? 'Mesmo com a posição já boa, esse sacrifício era a forma mais forte de vencer.'
-          : 'Sacrifícios assim só funcionam quando a conta tática fecha, e aqui ela fecha.',
-      ];
-    case 'great':
-      return [
-        `Lance único! A segunda melhor opção perdia cerca de ${percent(move.secondBestGap ?? 0)} de chance de vitória.`,
-      ];
-    case 'best':
-      return ['Melhor lance da posição.'];
-    case 'excellent':
-      return [`Excelente. ${bestSan ? `O motor preferia ${bestSan}, mas a diferença é mínima.` : ''}`.trim()];
-    case 'good':
-      return [`Bom lance. ${bestSan ? `${bestSan} era um pouco mais preciso.` : ''}`.trim()];
-    case 'book':
-      return [review.opening ? `Lance de teoria: ${review.opening.name}.` : 'Lance de teoria.'];
-    case 'forced':
-      return ['Era o único lance legal.'];
-    case 'inaccuracy':
-      return [`Imprecisão: você deixou escapar ${lost} de chance de vitória.${bestSan ? ` Melhor era ${bestSan}.` : ''}`];
-    case 'mistake':
-      return [`Erro: esse lance custou ${lost} de chance de vitória.${bestSan ? ` O certo era ${bestSan}.` : ''}`];
-    case 'blunder':
-      return [`Erro grave! Esse lance jogou fora ${lost} de chance de vitória.${bestSan ? ` O certo era ${bestSan}.` : ''}`];
-    case 'miss':
-      return [
-        `Chance perdida: o adversário tinha acabado de errar, e esse lance devolveu ${lost} da vantagem.`,
-        bestSan ? `Para punir o erro, o caminho era ${bestSan}.` : '',
-      ].filter(Boolean);
-  }
+function LineButton({ line, active, onClick }: { line: ShowLine; active: boolean; onClick: () => void }) {
+  const text = formatLine(line.fen, uciLineToSan(line.fen, line.moves));
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`flex w-full items-baseline gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs ${
+        active ? 'border-sky-500/60 bg-sky-500/10' : 'border-stone-800 hover:border-stone-600 hover:bg-stone-800/60'
+      }`}
+    >
+      <span aria-hidden className="text-sky-400">
+        ▶
+      </span>
+      <span className="shrink-0 text-stone-400">{line.label}:</span>
+      <span className="min-w-0 truncate font-mono text-stone-200">{text}</span>
+    </button>
+  );
 }
 
-/** Depois de um lance ruim, a linha que deveria ter sido jogada; nos outros, o plano do motor a partir daqui. */
-function bestLineText(review: GameReview, ply: number): { label: string; text: string } | undefined {
-  const move = ply > 0 ? review.moves[ply - 1] : undefined;
-  if (move?.bestMove && !['brilliant', 'great', 'best', 'book', 'forced'].includes(move.classification)) {
-    const before = review.positions[ply - 1]!;
-    const line = review.evals[ply - 1]?.lines[0]?.moves ?? [move.bestMove];
-    return { label: 'Melhor linha', text: formatLine(before.fen, uciLineToSan(before.fen, line, 8)) };
-  }
-  const evaluation = review.evals[ply];
-  const position = review.positions[ply]!;
-  const moves = evaluation?.lines[0]?.moves;
-  if (!moves?.length) return undefined;
-  return { label: 'Plano do motor', text: formatLine(position.fen, uciLineToSan(position.fen, moves, 8)) };
+/** Os lances que decidiram a partida, clicáveis. */
+function MomentList({ moments, review, onSelect }: { moments: KeyMoment[]; review: GameReview; onSelect: (ply: number) => void }) {
+  const { headers } = review;
+  return (
+    <div className="mt-3">
+      <h4 className="mb-1.5 text-xs font-semibold tracking-wide text-stone-400 uppercase">Momentos-chave</h4>
+      <ol className="space-y-1">
+        {moments.map((moment) => {
+          const style = CLASSIFICATIONS[moment.classification];
+          const name = moment.color === 'w' ? (headers.White ?? 'Brancas') : (headers.Black ?? 'Pretas');
+          const before = Math.round(forColor(moment.whiteBefore, moment.color));
+          const after = Math.round(forColor(moment.whiteAfter, moment.color));
+          return (
+            <li key={moment.ply}>
+              <button
+                type="button"
+                onClick={() => onSelect(moment.ply)}
+                className="flex w-full items-center gap-2 rounded-lg border border-stone-800 px-2.5 py-1.5 text-left text-sm hover:border-stone-600 hover:bg-stone-800/60"
+              >
+                <span
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
+                  style={{ backgroundColor: style.color }}
+                  aria-hidden
+                >
+                  {style.glyph}
+                </span>
+                <span className="font-medium text-stone-100">{moveLabel(moment)}</span>
+                <span className="min-w-0 truncate text-stone-400">
+                  {style.label} · {name}
+                </span>
+                <span
+                  className="ml-auto shrink-0 text-xs text-stone-400 tabular-nums"
+                  title={`Chance de vitória de ${name}: antes e depois do lance`}
+                >
+                  {before}% → {after}%
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
 }

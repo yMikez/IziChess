@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { parseGameUrl } from '../lib/chesscom/api';
 import type { OpenGameMessage } from '../lib/messages';
+import { pocotoIconSvg } from '../lib/mascot/pocoto';
 
 /**
  * Botão "Analisar no IziChess" nas páginas de partida do chess.com.
@@ -66,9 +67,10 @@ const STYLE = `
   }
   .open:hover { background: #fcd34d; }
   .knight {
-    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
-    background: #1c1917; color: #fbbf24; font-size: 20px;
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
+    background: #1c1917;
   }
+  .knight svg { display: block; }
   .close {
     padding: 0 10px; align-self: stretch; border-radius: 0 999px 999px 0;
     background: #f59e0b; color: #1c1917; font-size: 16px;
@@ -85,7 +87,7 @@ function createButton(onOpen: () => void, onDismiss: () => void): HTMLElement {
     <style>${STYLE}</style>
     <div class="wrap">
       <button class="open" type="button" title="Abre a revisão no IziChess (só partidas terminadas)">
-        <span class="knight" aria-hidden="true">♞</span>Analisar no IziChess
+        <span class="knight" aria-hidden="true">${pocotoIconSvg(26)}</span>Analisar no IziChess
       </button>
       <button class="close" type="button" aria-label="Esconder o botão do IziChess nesta partida">×</button>
     </div>`;

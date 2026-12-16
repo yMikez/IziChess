@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GameReview, MoveReview } from '../../lib/analysis/types';
 import type { ParsedGame } from '../../lib/chess/game';
+import { playLine, type LinePosition } from '../../lib/chess/notation';
+import type { ShowLine } from '../../lib/coach/explain';
+import { gamePhases, keyMoments, nextMoment, phaseAccuracy, summarizeGame } from '../../lib/coach/moments';
+import { userColors } from '../../lib/chesscom/settings';
+import { exerciseStore } from '../../lib/storage/exercises';
+import { exercisesFromReview } from '../../lib/training/exercises';
 import { BoardPanel } from './BoardPanel';
 import { CoachPanel } from './CoachPanel';
 import { EvalGraph } from './EvalGraph';
@@ -10,6 +16,8 @@ import { useGameAnalysis, type AnalysisState } from './useGameAnalysis';
 
 interface ReviewPageProps {
   game: ParsedGame;
+  /** O PGN original, guardado com a análise para reabrir pelo histórico. */
+  pgn: string;
   orientation?: 'white' | 'black';
   onBack: () => void;
 }
@@ -17,12 +25,16 @@ interface ReviewPageProps {
 /** Resumo da revisão lido por scripts de validação (scripts/validate.mjs). */
 interface ReviewReport {
   phase: AnalysisState['phase'];
+  fromCache: boolean;
   done: number;
   total: number;
   error?: string;
   accuracy: GameReview['accuracy'];
   opening?: string;
   moves: Array<Partial<MoveReview> & { ply: number; san: string }>;
+  summary: string[];
+  moments: number[];
+  phases?: ReturnType<typeof phaseAccuracy>;
 }
 
 declare global {
@@ -31,25 +43,81 @@ declare global {
   }
 }
 
-export function ReviewPage({ game, orientation: initialOrientation = 'white', onBack }: ReviewPageProps) {
-  const analysis = useGameAnalysis(game);
+export function ReviewPage({ game, pgn, orientation: initialOrientation = 'white', onBack }: ReviewPageProps) {
+  const analysis = useGameAnalysis(game, pgn);
   const { review } = analysis;
   const lastPly = review.positions.length - 1;
   const [ply, setPly] = useState(0);
   const [orientation, setOrientation] = useState(initialOrientation);
+  // Variante sendo mostrada no tabuleiro (uma linha do coach), por cima da partida.
+  const [variant, setVariant] = useState<Variant | null>(null);
+  const insights = useMemo(() => {
+    const lastBook = review.moves.reduce((last, move) => (move?.classification === 'book' ? move.ply : last), 0);
+    const moments = keyMoments(review);
+    const phases = phaseAccuracy(review, gamePhases(review.positions, lastBook));
+    return { moments, phases, summary: summarizeGame(review, moments, phases) };
+  }, [review]);
+  // Análise pronta: os erros de quem treina viram exercícios do "Refaça seus erros".
+  const [exerciseCount, setExerciseCount] = useState(0);
+  const { phase, gameKey: key } = analysis;
+  useEffect(() => {
+    if (phase !== 'done' || !key) return;
+    let current = true;
+    const exercises = exercisesFromReview(review, key, userColors(review.headers));
+    exerciseStore()
+      .syncGame(key, exercises)
+      .then(() => current && setExerciseCount(exercises.length))
+      .catch((error) => console.warn('[IziChess] não deu para guardar os exercícios', error));
+    return () => {
+      current = false;
+    };
+  }, [phase, key, review]);
 
-  const go = (target: number) => setPly(Math.min(lastPly, Math.max(0, target)));
+  const goToNextMoment = () => {
+    const next = nextMoment(insights.moments, ply);
+    if (next) go(next.ply);
+  };
+
+  const go = (target: number) => {
+    setVariant(null);
+    setPly(Math.min(lastPly, Math.max(0, target)));
+  };
+  const showLine = (line: ShowLine) =>
+    setVariant({ line, positions: playLine(line.fen, line.moves), step: 0, playing: true });
+  const stepVariant = (delta: number) =>
+    setVariant((current) =>
+      current && { ...current, playing: false, step: Math.min(current.positions.length, Math.max(0, current.step + delta)) },
+    );
+
+  // Toca a variante sozinha, um lance por vez.
+  useEffect(() => {
+    if (!variant?.playing || variant.step >= variant.positions.length) return;
+    const timer = setTimeout(
+      () => setVariant((current) => current && { ...current, step: current.step + 1 }),
+      variant.step === 0 ? 450 : 950,
+    );
+    return () => clearTimeout(timer);
+  }, [variant]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      const actions: Record<string, () => void> = {
-        ArrowLeft: () => setPly((current) => Math.max(0, current - 1)),
-        ArrowRight: () => setPly((current) => Math.min(lastPly, current + 1)),
-        Home: () => setPly(0),
-        End: () => setPly(lastPly),
-        f: () => setOrientation((current) => (current === 'white' ? 'black' : 'white')),
-      };
+      const inVariant = variant !== null;
+      const actions: Record<string, () => void> = inVariant
+        ? {
+            ArrowLeft: () => stepVariant(-1),
+            ArrowRight: () => stepVariant(1),
+            Escape: () => setVariant(null),
+          }
+        : {
+            ArrowLeft: () => setPly((current) => Math.max(0, current - 1)),
+            ArrowRight: () => setPly((current) => Math.min(lastPly, current + 1)),
+            Home: () => setPly(0),
+            End: () => setPly(lastPly),
+            m: goToNextMoment,
+            M: goToNextMoment,
+          };
+      actions.f = () => setOrientation((current) => (current === 'white' ? 'black' : 'white'));
       const action = actions[event.key];
       if (action) {
         event.preventDefault();
@@ -58,11 +126,12 @@ export function ReviewPage({ game, orientation: initialOrientation = 'white', on
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lastPly]);
+  }, [lastPly, variant, insights, ply]);
 
   useEffect(() => {
     window.__izichessReview = {
       phase: analysis.phase,
+      fromCache: analysis.savedAt !== undefined,
       done: analysis.done,
       total: analysis.total,
       error: analysis.error,
@@ -71,8 +140,11 @@ export function ReviewPage({ game, orientation: initialOrientation = 'white', on
       moves: review.moves.map((move, index) =>
         move ? { ...move } : { ply: index + 1, san: review.positions[index + 1]!.lastMove!.san },
       ),
+      summary: insights.summary,
+      moments: insights.moments.map((moment) => moment.ply),
+      phases: insights.phases,
     };
-  }, [analysis, review]);
+  }, [analysis, review, insights]);
 
   const { headers } = review;
 
@@ -107,55 +179,139 @@ export function ReviewPage({ game, orientation: initialOrientation = 'white', on
             )}
           </p>
         </div>
+        {exerciseCount > 0 && key && (
+          <a
+            href={`#/treino/${key}`}
+            className="rounded-lg border border-amber-400/50 px-3 py-1.5 text-sm text-amber-200 hover:border-amber-300"
+            title="Volte às posições dos seus erros e ache o lance certo"
+          >
+            Refaça seus erros ({exerciseCount})
+          </a>
+        )}
         <AnalysisStatus analysis={analysis} />
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,auto)_minmax(380px,1fr)]">
         <div className="min-w-0 space-y-4">
-          <BoardPanel review={review} ply={ply} orientation={orientation} />
-          <div className="flex items-center justify-center gap-2">
-            <NavButton label="Início" onClick={() => go(0)}>⏮</NavButton>
-            <NavButton label="Lance anterior" onClick={() => go(ply - 1)}>◀</NavButton>
-            <NavButton label="Próximo lance" onClick={() => go(ply + 1)}>▶</NavButton>
-            <NavButton label="Fim" onClick={() => go(lastPly)}>⏭</NavButton>
-            <NavButton
-              label="Virar o tabuleiro (F)"
-              onClick={() => setOrientation((current) => (current === 'white' ? 'black' : 'white'))}
-            >
-              ⇅
-            </NavButton>
-          </div>
+          <BoardPanel review={review} ply={ply} orientation={orientation} variant={variantBoard(variant)} />
+          {variant ? (
+            <VariantBar variant={variant} onStep={stepVariant} onClose={() => setVariant(null)} />
+          ) : (
+            <div className="flex items-center justify-center gap-2">
+              <NavButton label="Início" onClick={() => go(0)}>⏮</NavButton>
+              <NavButton label="Lance anterior" onClick={() => go(ply - 1)}>◀</NavButton>
+              <NavButton label="Próximo lance" onClick={() => go(ply + 1)}>▶</NavButton>
+              <NavButton label="Fim" onClick={() => go(lastPly)}>⏭</NavButton>
+              <NavButton
+                label="Virar o tabuleiro (F)"
+                onClick={() => setOrientation((current) => (current === 'white' ? 'black' : 'white'))}
+              >
+                ⇅
+              </NavButton>
+              {insights.moments.length > 0 && (
+                <button
+                  type="button"
+                  onClick={goToNextMoment}
+                  title="Próximo momento-chave (M)"
+                  className="flex h-10 items-center gap-2 rounded-lg border border-amber-400/40 bg-stone-900 px-3 text-sm text-amber-200 hover:border-amber-300 hover:bg-stone-800"
+                >
+                  <span aria-hidden>⚑</span>
+                  Próximo momento-chave
+                </button>
+              )}
+            </div>
+          )}
           <section className="rounded-2xl border border-stone-800 bg-stone-900 p-4">
             <EvalGraph review={review} selectedPly={ply} onSelect={go} />
           </section>
         </div>
 
         <div className="min-w-0 space-y-4">
-          <CoachPanel review={review} ply={ply} />
+          <CoachPanel
+            review={review}
+            ply={ply}
+            summary={insights.summary}
+            moments={insights.moments}
+            activeLine={variant?.line}
+            onShowLine={showLine}
+            onSelectPly={go}
+          />
           <section className="rounded-2xl border border-stone-800 bg-stone-900 p-3">
             <MoveList review={review} selectedPly={ply} onSelect={go} />
           </section>
-          <PlayerSummary review={review} />
+          <PlayerSummary review={review} phases={insights.phases} />
         </div>
       </div>
     </div>
   );
 }
 
-function AnalysisStatus({ analysis }: { analysis: AnalysisState }) {
-  const { phase, done, total, error } = analysis;
+interface Variant {
+  line: ShowLine;
+  positions: LinePosition[];
+  /** 0 = posição de partida da linha; N = depois do N-ésimo lance. */
+  step: number;
+  playing: boolean;
+}
+
+function variantBoard(variant: Variant | null) {
+  if (!variant) return undefined;
+  const current = variant.step > 0 ? variant.positions[variant.step - 1] : undefined;
+  return { fen: current?.fen ?? variant.line.fen, lastMove: current?.uci };
+}
+
+function VariantBar({ variant, onStep, onClose }: { variant: Variant; onStep: (delta: number) => void; onClose: () => void }) {
+  const { line, positions, step } = variant;
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm">
+      <span className="min-w-0 flex-1 truncate text-sky-100">
+        <span className="font-semibold">Variante</span> · {line.label}
+        <span className="ml-2 text-sky-300/80 tabular-nums">
+          {step}/{positions.length}
+          {step > 0 && ` · ${positions[step - 1]!.san}`}
+        </span>
+      </span>
+      <NavButton label="Lance anterior da variante" onClick={() => onStep(-1)}>◀</NavButton>
+      <NavButton label="Próximo lance da variante" onClick={() => onStep(1)}>▶</NavButton>
+      <button
+        type="button"
+        onClick={onClose}
+        className="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2 text-stone-200 hover:border-stone-500"
+      >
+        Voltar à partida (Esc)
+      </button>
+    </div>
+  );
+}
+
+const savedDate = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function AnalysisStatus({ analysis }: { analysis: AnalysisState & { reanalyze: () => void } }) {
+  const { phase, done, total, error, savedAt } = analysis;
   const text = {
     loading: 'Carregando o motor…',
     quick: `Análise rápida · ${done} de ${total} posições`,
     deep: `Refinando os lances importantes · ${done} de ${total}`,
-    done: 'Análise completa',
+    done: savedAt ? `Análise salva em ${savedDate.format(savedAt).replace('.', '')}` : 'Análise completa',
     error: `Falhou: ${error}`,
   }[phase];
   const fraction = phase === 'done' ? 1 : total ? done / total : 0;
 
   return (
     <div className="ml-auto w-72" role="status">
-      <div className={`mb-1 text-right text-xs ${phase === 'error' ? 'text-rose-300' : 'text-stone-400'}`}>{text}</div>
+      <div className={`mb-1 flex justify-end gap-2 text-xs ${phase === 'error' ? 'text-rose-300' : 'text-stone-400'}`}>
+        <span>{text}</span>
+        {(savedAt || phase === 'error') && (
+          <button
+            type="button"
+            onClick={analysis.reanalyze}
+            title="Roda o Stockfish de novo nesta partida"
+            className="text-amber-300 hover:underline"
+          >
+            Analisar de novo
+          </button>
+        )}
+      </div>
       {phase !== 'error' && (
         <div className="h-1.5 overflow-hidden rounded-full bg-stone-800">
           <div

@@ -25,28 +25,38 @@ export interface AccuracyInput {
  * final (um item a mais que `moves`).
  */
 export function gameAccuracy(moves: AccuracyInput[], whiteWins: number[]): { w?: number; b?: number } {
-  if (moves.length === 0 || whiteWins.length !== moves.length + 1) return {};
+  const weights = volatilityWeights(moves.length, whiteWins);
+  if (!weights) return {};
+  const result: { w?: number; b?: number } = {};
+  for (const color of ['w', 'b'] as const) {
+    const accuracy = combineAccuracy(moves.map((move, index) => ({ ...move, weight: weights[index]! })).filter((move) => move.color === color));
+    if (accuracy !== undefined) result[color] = accuracy;
+  }
+  return result;
+}
 
-  const windowSize = clamp(Math.floor(moves.length / 10), 2, 8);
+/**
+ * Peso de cada lance pela volatilidade da partida em volta dele (desvio padrão
+ * da chance de vitória numa janela). `undefined` se os tamanhos não batem.
+ */
+export function volatilityWeights(moveCount: number, whiteWins: number[]): number[] | undefined {
+  if (moveCount === 0 || whiteWins.length !== moveCount + 1) return undefined;
+  const windowSize = clamp(Math.floor(moveCount / 10), 2, 8);
   const windows: number[][] = [];
   const firstWindow = whiteWins.slice(0, windowSize);
   for (let i = 0; i < Math.min(windowSize, whiteWins.length) - 2; i++) windows.push(firstWindow);
   for (let i = 0; i + windowSize <= whiteWins.length; i++) windows.push(whiteWins.slice(i, i + windowSize));
-  const weights = windows.map((window) => clamp(standardDeviation(window), 0.5, 12));
+  return Array.from({ length: moveCount }, (_, index) => clamp(standardDeviation(windows[index] ?? [50]), 0.5, 12));
+}
 
-  const result: { w?: number; b?: number } = {};
-  for (const color of ['w', 'b'] as const) {
-    const items = moves
-      .map((move, index) => ({ accuracy: moveAccuracy(move.loss), weight: weights[index] ?? 0.5, color: move.color }))
-      .filter((item) => item.color === color);
-    if (items.length === 0) continue;
-
-    const weightSum = items.reduce((sum, item) => sum + item.weight, 0);
-    const weighted = items.reduce((sum, item) => sum + item.accuracy * item.weight, 0) / weightSum;
-    const harmonic = items.length / items.reduce((sum, item) => sum + 1 / Math.max(1, item.accuracy), 0);
-    result[color] = (weighted + harmonic) / 2;
-  }
-  return result;
+/** Média entre a média ponderada e a harmônica das precisões dos lances. */
+export function combineAccuracy(moves: Array<{ loss: number; weight: number }>): number | undefined {
+  if (moves.length === 0) return undefined;
+  const items = moves.map((move) => ({ accuracy: moveAccuracy(move.loss), weight: move.weight }));
+  const weightSum = items.reduce((sum, item) => sum + item.weight, 0);
+  const weighted = items.reduce((sum, item) => sum + item.accuracy * item.weight, 0) / weightSum;
+  const harmonic = items.length / items.reduce((sum, item) => sum + 1 / Math.max(1, item.accuracy), 0);
+  return (weighted + harmonic) / 2;
 }
 
 function standardDeviation(values: number[]): number {

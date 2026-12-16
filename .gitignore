@@ -9,3 +9,6 @@ stats.html
 !.env.example
 .DS_Store
 Thumbs.db
+
+# Dados só de desenvolvimento (puzzles do Lichess etc.)
+data-dev/

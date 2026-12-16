@@ -4,7 +4,17 @@ Extensão do Chrome que analisa suas partidas **terminadas** do chess.com com o 
 
 > **Regra de ouro:** o IziChess só analisa partidas que já acabaram. Usar ajuda de motor numa partida em andamento viola a política de fair play do chess.com e dá banimento. Isso faz parte do projeto, não é uma opção.
 
-## Estado atual: fase 2 (análise e revisão)
+## Estado atual: fase 3 (professor)
+
+- **O Pocotó explica cada lance:** o que dá errado depois de um erro (garfo, cravada, espeto, ataque descoberto, xeque duplo, peça solta, peça presa, ameaça de mate, mate do corredor, mate abafado, caçada ao rei, par de bispos) e o que era melhor. Cada explicação vem com botões **▶** que tocam a linha no tabuleiro.
+- **Detector de táticas próprio** (`src/lib/tactics`), conferido em 60 mil puzzles do Lichess: garfo com 80% de precisão, mates com 99,5% ou mais. As táticas só contam quando a continuação confirma (o material cai de verdade).
+- **Resumo do Pocotó:** na posição inicial, quem jogou melhor, o momento decisivo, o lance mais bonito e de 3 a 5 momentos-chave clicáveis. O botão **Próximo momento-chave** (tecla M) pula entre eles.
+- **Precisão por fase:** abertura, meio-jogo e final para cada jogador.
+- **Refaça seus erros:** os erros, erros graves e chances perdidas de quem treina viram exercícios. Dica em dois níveis (qual peça, para onde), solução depois de 3 tentativas, e o Stockfish confere lances que não estão nas linhas salvas. O progresso fica no banco local.
+- **Análises salvas:** a análise fica no IndexedDB e reabre na hora. **Analisar de novo** roda o motor outra vez.
+- **O Pocotó tem cara:** 8 expressões em SVG (sorrindo, comemorando, atento, pensativo, preocupado, assustado, analisando, dormindo) que acompanham o lance, e o ícone da extensão.
+
+### Fase 2 (análise e revisão)
 
 - **Revisão de partida:** tabuleiro, barra de avaliação, gráfico da partida, lista de lances com classificação, precisão de cada jogador e um painel do coach que explica cada lance.
 - **Análise em duas passadas:** uma rápida em todas as posições (500 mil nós, 2 linhas) e uma profunda (4 M nós, 3 linhas) nos lances que importam: erros, sacrifícios, lances únicos e casos na fronteira entre duas categorias.
@@ -51,6 +61,10 @@ Depois de mudar o código, rode `npm run build` de novo e clique em recarregar (
 | `npm run bench -- quick` | Só confere que os dois motores carregam e analisam |
 | `npm run validate` | Build + analisa Kasparov × Topalov num Chrome de testes e imprime as classificações (aceita `-- <id> <meio-lance>`) |
 | `node scripts/build-openings.ts` | Baixa o banco de aberturas do Lichess e regera `src/data/openings.json` |
+| `npm run icons` | Regera os ícones da extensão (`public/icon/*.png`) a partir do SVG do Pocotó |
+| `npx jiti scripts/fetch-puzzles.ts [N]` | Baixa N puzzles do Lichess (padrão 60 mil) para `data-dev/puzzles.csv`, só para desenvolvimento |
+| `npm run eval:tactics` | Mede precisão e cobertura do detector de táticas nos puzzles baixados |
+| `npx jiti scripts/inspect-tactics.ts <tema> tp\|fp\|fn N` | Mostra exemplos de acertos, falsos positivos ou perdidos de um tema |
 
 ## Estrutura
 
@@ -62,7 +76,9 @@ src/
     analysis/              página principal: início, revisão, importação, laboratório
   features/
     home/                  tela inicial: partidas do chess.com, PGN, exemplos
-    review/                tela de revisão (tabuleiro, gráfico, lances, coach)
+    review/                tela de revisão (tabuleiro, gráfico, lances, coach, momentos-chave)
+    training/              "Refaça seus erros"
+    mascot/                o Pocotó em React
     import/                abre uma partida do chess.com pelo id
     engine-lab/            laboratório do motor
   lib/
@@ -71,10 +87,16 @@ src/
     engine/                cliente UCI, transporte via Web Worker, builds do Stockfish
     eval/                  pontuação → chance de vitória, formatação
     chess/                 PGN → posições, notação em português, partidas de exemplo
+    tactics/               detector de táticas (garfo, cravada, espeto...) e análise de linhas
+    coach/                 textos do Pocotó, momentos-chave, precisão por fase
+    training/              exercícios: geração, conferência, dicas, progresso
+    storage/               banco local (IndexedDB): análises e exercícios
+    mascot/                as expressões do Pocotó em SVG
     bench/                 benchmark e comparação entre configurações
   data/openings.json       aberturas (Lichess, CC0)
 tests/                     testes de integração com o motor (Node)
-scripts/                   benchmark, validação da revisão e gerador de aberturas
+scripts/                   benchmark, validação, aberturas, puzzles, ícones
+public/icon/               ícones da extensão (gerados por npm run icons)
 ```
 
 Os arquivos do motor não ficam no repositório: o build copia de `node_modules/stockfish/bin` (ver o hook em `wxt.config.ts`).
@@ -86,5 +108,7 @@ O Stockfish multi-thread usa `SharedArrayBuffer`, que o Chrome só libera em pá
 ## Licenças
 
 O banco de aberturas é do projeto [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0).
+
+Os puzzles usados para medir o detector de táticas são do [banco de puzzles do Lichess](https://database.lichess.org/#puzzles) (CC0). Eles ficam só em `data-dev/` (fora do git) e não vão para a extensão.
 
 O Stockfish é GPLv3 (texto em `engine/COPYING-stockfish.txt` dentro do build). Ele roda como um programa separado, conversando por UCI. Por enquanto o IziChess é só para uso pessoal; se um dia for publicado, o código-fonte do Stockfish precisa acompanhar a distribuição.

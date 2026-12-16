@@ -7,22 +7,27 @@ interface BoardPanelProps {
   review: GameReview;
   ply: number;
   orientation: 'white' | 'black';
+  /** Variante mostrada por cima da partida (linha do coach). */
+  variant?: { fen: string; lastMove?: string };
 }
 
 const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'rgba(250, 204, 21, 0.32)' };
+const VARIANT_MOVE_STYLE: CSSProperties = { backgroundColor: 'rgba(56, 189, 248, 0.38)' };
 const BEST_MOVE_ARROW = '#0aac23';
 /** Lances bons o bastante para não mostrar "o melhor era". */
 const NO_HINT = new Set(['brilliant', 'great', 'best', 'excellent', 'book', 'forced']);
 
-export function BoardPanel({ review, ply, orientation }: BoardPanelProps) {
+export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProps) {
   const position = review.positions[ply]!;
-  const move = ply > 0 ? review.moves[ply - 1] : undefined;
-  const lastMove = position.lastMove?.uci;
+  // Numa variante, nada da partida (selo, seta do melhor lance) aparece.
+  const move = ply > 0 && !variant ? review.moves[ply - 1] : undefined;
+  const lastMove = variant ? variant.lastMove : position.lastMove?.uci;
+  const highlight = variant ? VARIANT_MOVE_STYLE : LAST_MOVE_STYLE;
 
   const squareStyles: Record<string, CSSProperties> = {};
   if (lastMove) {
-    squareStyles[lastMove.slice(0, 2)] = LAST_MOVE_STYLE;
-    squareStyles[lastMove.slice(2, 4)] = LAST_MOVE_STYLE;
+    squareStyles[lastMove.slice(0, 2)] = highlight;
+    squareStyles[lastMove.slice(2, 4)] = highlight;
   }
 
   const arrows =
@@ -35,11 +40,15 @@ export function BoardPanel({ review, ply, orientation }: BoardPanelProps) {
   return (
     <div className="flex gap-3">
       <EvalBar review={review} ply={ply} orientation={orientation} />
-      <div className="aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-lg shadow-2xl shadow-black/40">
+      <div
+        className={`aspect-square w-full max-w-[min(72vh,620px)] overflow-hidden rounded-lg shadow-2xl shadow-black/40 ${
+          variant ? 'ring-2 ring-sky-400/70' : ''
+        }`}
+      >
         <Chessboard
           options={{
             id: 'izichess-review',
-            position: position.fen,
+            position: variant ? variant.fen : position.fen,
             boardOrientation: orientation,
             allowDragging: false,
             allowDrawingArrows: false,

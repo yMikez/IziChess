@@ -11,3 +11,42 @@ html {
 body {
   @apply bg-stone-950 text-stone-200 antialiased;
 }
+
+/* Movimentos do Pocotó: leves, e nenhum para quem pede menos animação. */
+@keyframes pocoto-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+}
+
+@keyframes pocoto-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+}
+
+.pocoto-bob {
+  animation: pocoto-bob 1.6s ease-in-out infinite;
+}
+
+.pocoto-hop {
+  animation: pocoto-hop 0.9s ease-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pocoto-bob,
+  .pocoto-hop {
+    animation: none;
+  }
+}

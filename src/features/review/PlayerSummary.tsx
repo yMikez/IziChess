@@ -1,8 +1,11 @@
 import type { Classification, GameReview } from '../../lib/analysis/types';
+import { PHASE_LABELS, type GamePhase, type PhaseAccuracy } from '../../lib/coach/moments';
 import { CLASSIFICATIONS, SUMMARY_ORDER } from './classification';
 
-/** Precisão e contagem de lances por categoria, lado a lado para os dois jogadores. */
-export function PlayerSummary({ review }: { review: GameReview }) {
+const formatAccuracy = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** Precisão (geral e por fase) e contagem de lances por categoria, lado a lado para os dois jogadores. */
+export function PlayerSummary({ review, phases }: { review: GameReview; phases?: PhaseAccuracy }) {
   const counts = { w: new Map<Classification, number>(), b: new Map<Classification, number>() };
   for (const move of review.moves) {
     if (!move) continue;
@@ -43,11 +46,25 @@ export function PlayerSummary({ review }: { review: GameReview }) {
               const accuracy = review.accuracy[player.color];
               return (
                 <td key={player.color} className="py-2 text-center text-2xl font-semibold text-stone-50">
-                  {accuracy === undefined ? '…' : accuracy.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
+                  {accuracy === undefined ? '…' : formatAccuracy(accuracy)}
                 </td>
               );
             })}
           </tr>
+          {phases &&
+            (Object.keys(PHASE_LABELS) as GamePhase[]).map((phase, index, all) => (
+              <tr key={phase} className={index === all.length - 1 ? 'border-b border-stone-800' : undefined}>
+                <th className="py-1 pl-3 text-left font-normal text-stone-400">{PHASE_LABELS[phase]}</th>
+                {players.map((player) => {
+                  const value = phases[phase][player.color];
+                  return (
+                    <td key={player.color} className="py-1 text-center text-stone-300 tabular-nums">
+                      {value === undefined ? <span className="text-stone-600" title="A partida não chegou a esta fase">—</span> : formatAccuracy(value)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           {SUMMARY_ORDER.map((classification) => {
             const style = CLASSIFICATIONS[classification];
             return (

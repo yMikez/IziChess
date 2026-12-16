@@ -3,12 +3,16 @@ import { EngineLab } from '../../features/engine-lab/EngineLab';
 import { HomePage } from '../../features/home/HomePage';
 import { ChessComImport } from '../../features/import/ChessComImport';
 import { ReviewPage } from '../../features/review/ReviewPage';
+import { TrainingPage } from '../../features/training/TrainingPage';
 import { parsePgn } from '../../lib/chess/game';
 import { SAMPLE_GAMES } from '../../lib/chess/sample-games';
 import type { GameKind } from '../../lib/chesscom/api';
 import { savedUsername } from '../../lib/chesscom/settings';
 
-type Route = { name: 'home' | 'review' | 'lab' } | { name: 'chesscom'; kind: GameKind; id: string };
+type Route =
+  | { name: 'home' | 'review' | 'lab' }
+  | { name: 'chesscom'; kind: GameKind; id: string }
+  | { name: 'training'; gameKey?: string };
 
 /** PGN da partida aberta, para a revisão sobreviver a um recarregamento da aba. */
 const CURRENT_PGN_KEY = 'izichess:current-pgn';
@@ -20,6 +24,9 @@ function currentRoute(): Route {
   const chessCom = /^chesscom\/(live|daily)\/(\d+)/.exec(hash);
   if (chessCom) return { name: 'chesscom', kind: chessCom[1] as GameKind, id: chessCom[2]! };
   if (hash.startsWith('lab')) return { name: 'lab' };
+  // #/treino (todos os exercícios) ou #/treino/<gameKey> (os de uma partida).
+  const training = /^treino(?:\/([0-9a-f]{64}))?$/.exec(hash);
+  if (training) return { name: 'training', gameKey: training[1] };
   if (hash.startsWith('review')) return { name: 'review' };
   return { name: 'home' };
 }
@@ -74,8 +81,11 @@ export function App() {
   if (route.name === 'chesscom') {
     return <ChessComImport key={route.id} kind={route.kind} id={route.id} onOpenPgn={openPgn} onBack={goHome} />;
   }
+  if (route.name === 'training') {
+    return <TrainingPage key={route.gameKey ?? 'all'} gameKey={route.gameKey} onBack={() => (location.hash = route.gameKey ? '#/review' : '#/')} />;
+  }
   if (route.name === 'review' && game && pgn) {
-    return <ReviewPage key={pgn} game={game} orientation={orientationFor(game.headers)} onBack={goHome} />;
+    return <ReviewPage key={pgn} game={game} pgn={pgn} orientation={orientationFor(game.headers)} onBack={goHome} />;
   }
   return <HomePage onOpenPgn={openPgn} />;
 }

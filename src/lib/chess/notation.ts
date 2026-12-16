@@ -45,3 +45,25 @@ export function moveNumberLabel(fenBefore: string): string {
   const [, turn = 'w', , , , fullmove = '1'] = fenBefore.split(' ');
   return turn === 'w' ? `${fullmove}.` : `${fullmove}...`;
 }
+
+/** Uma posição de uma linha jogada no tabuleiro. */
+export interface LinePosition {
+  fen: string;
+  uci: string;
+  san: string;
+}
+
+/** Joga uma linha em UCI a partir da posição e devolve cada posição. Para no primeiro lance inválido. */
+export function playLine(fen: string, uciMoves: string[]): LinePosition[] {
+  const board = new Chess(fen);
+  const result: LinePosition[] = [];
+  for (const uci of uciMoves) {
+    try {
+      const move = board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      result.push({ fen: board.fen(), uci, san: toPtSan(move.san) });
+    } catch {
+      break;
+    }
+  }
+  return result;
+}

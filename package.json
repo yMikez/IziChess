@@ -13,7 +13,9 @@
     "test:watch": "vitest",
     "bench": "wxt build && node scripts/bench.mjs",
     "postinstall": "wxt prepare",
-    "validate": "wxt build && node scripts/validate.mjs"
+    "validate": "wxt build && node scripts/validate.mjs",
+    "eval:tactics": "jiti scripts/eval-tactics.ts",
+    "icons": "jiti scripts/make-icons.ts"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -27,6 +29,8 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@wxt-dev/module-react": "^1.2.2",
+    "fake-indexeddb": "^6.2.9",
+    "jiti": "^2.7.0",
     "puppeteer": "^26.2.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
