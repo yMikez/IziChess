@@ -11,6 +11,7 @@ import { useCoach } from '../coach/useCoach';
 import { CoachAvatar } from '../mascot/CoachAvatar';
 import { ArrowRightIcon, FlagIcon, PlayIcon } from '../ui/icons';
 import { CLASSIFICATIONS } from './classification';
+import { ClassificationBadge } from './ClassificationBadge';
 
 interface CoachPanelProps {
   review: GameReview;
@@ -38,7 +39,6 @@ export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLi
   let paragraphs: string[];
   let lines: ShowLine[] = [];
   let mood: PocotoMood;
-  const style = move ? CLASSIFICATIONS[move.classification] : undefined;
 
   const momentIndex = moments.findIndex((moment) => moment.ply === ply);
 
@@ -70,15 +70,7 @@ export function CoachPanel({ review, ply, summary, moments, activeLine, onShowLi
                 Momento-chave {momentIndex + 1} de {moments.length}
               </span>
             )}
-            {style && (
-              <span
-                className="flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold text-ink"
-                style={{ backgroundColor: style.color }}
-              >
-                <span aria-hidden>{style.glyph}</span>
-                {style.label}
-              </span>
-            )}
+            {move && <ClassificationBadge classification={move.classification} withLabel />}
             {evaluation && (
               <span className="ml-auto font-num text-sm font-semibold text-fg">{evaluation.scoreText}</span>
             )}
@@ -169,13 +161,7 @@ function MomentList({ moments, review, onSelect }: { moments: KeyMoment[]; revie
                 onClick={() => onSelect(moment.ply)}
                 className="press flex min-h-9 w-full items-center gap-2 rounded-chip border border-line px-2.5 py-1.5 text-left text-sm hover:border-subtle hover:bg-surface-2"
               >
-                <span
-                  className="flex h-5 min-w-5 items-center justify-center rounded-chip px-1 font-num text-xs font-semibold text-ink"
-                  style={{ backgroundColor: style.color }}
-                  aria-hidden
-                >
-                  {style.glyph}
-                </span>
+                <ClassificationBadge classification={moment.classification} decorative />
                 <span className="font-num font-semibold text-fg">{moveLabel(moment)}</span>
                 <span className="min-w-0 truncate text-subtle">
                   {style.label} · {name}

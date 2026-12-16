@@ -31,6 +31,7 @@ export {
   SkipBackIcon,
   SkipForwardIcon,
   StackIcon,
+  StarIcon,
   StopIcon,
   TargetIcon,
   TrashIcon,

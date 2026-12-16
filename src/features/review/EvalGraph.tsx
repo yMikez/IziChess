@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { GameReview } from '../../lib/analysis/types';
+import type { Classification, GameReview } from '../../lib/analysis/types';
 import { moveNumberLabel, toPtSan } from '../../lib/chess/notation';
-import { CHART_GROUPS, CLASSIFICATIONS } from './classification';
+import { CLASSIFICATIONS, MARKED } from './classification';
+import { ClassificationBadge } from './ClassificationBadge';
 
 interface EvalGraphProps {
   review: GameReview;
@@ -12,6 +13,9 @@ interface EvalGraphProps {
 const HEIGHT = 132;
 const PAD_X = 8;
 const PAD_Y = 10;
+/** Faixa de selos embaixo do gráfico: até três linhas de selos de 20 px. */
+const LANE_ROW = 24;
+const LANE_ROWS = 3;
 
 /**
  * Chance de vitória das brancas a cada meio-lance. Uma série só: linha de
@@ -56,13 +60,18 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
   const areaPath = (points: Array<[number, number]>) =>
     `${linePath(points)}L${points.at(-1)![0].toFixed(1)},${baseline}L${points[0]![0].toFixed(1)},${baseline}Z`;
 
-  const markers = review.moves.flatMap((move) => {
-    const group = move ? CLASSIFICATIONS[move.classification].chartGroup : undefined;
-    const evaluation = move ? review.evals[move.ply] : undefined;
-    return move && group && evaluation ? [{ ply: move.ply, group, win: evaluation.whiteWin }] : [];
-  });
+  const markers = placeMarkers(
+    review.moves.flatMap((move) => {
+      const evaluation = move ? review.evals[move.ply] : undefined;
+      return move && evaluation && CLASSIFICATIONS[move.classification].marked
+        ? [{ ply: move.ply, classification: move.classification, win: evaluation.whiteWin, x: x(move.ply) }]
+        : [];
+    }),
+    width,
+  );
+  const laneRows = markers.reduce((rows, marker) => Math.max(rows, marker.row + 1), 0);
 
-  const plyFromPointer = (event: MouseEvent<SVGSVGElement>) => {
+  const plyFromPointer = (event: MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - rect.left - PAD_X) / (rect.width - 2 * PAD_X);
     return Math.min(maxPly, Math.max(0, Math.round(ratio * maxPly)));
@@ -72,50 +81,62 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
 
   return (
     <div ref={containerRef} className="relative">
-      <svg
-        width={width}
-        height={HEIGHT}
-        role="img"
-        aria-label="Gráfico da chance de vitória das brancas a cada lance"
-        className="block cursor-pointer touch-none"
+      {/* O gráfico e a faixa de selos são uma área só: passar o mouse mostra o lance, clicar vai até ele. */}
+      <div
+        className="cursor-pointer touch-none"
         onPointerMove={(event) => setHoverPly(plyFromPointer(event))}
         onPointerLeave={() => setHoverPly(null)}
         onClick={(event) => onSelect(plyFromPointer(event))}
       >
-        {segments.map((points, index) => (
-          <path key={`area-${index}`} d={areaPath(points)} className="fill-fg" fillOpacity={0.12} />
-        ))}
-        <line x1={PAD_X} x2={width - PAD_X} y1={y(50)} y2={y(50)} className="stroke-subtle" strokeWidth={1.5} strokeDasharray="6 4" />
-        <text x={width - PAD_X} y={y(50) - 6} textAnchor="end" className="fill-muted text-xs">
-          igual
-        </text>
-        {segments.map((points, index) => (
-          <path
-            key={`line-${index}`}
-            d={linePath(points)}
-            fill="none"
-            className="stroke-fg"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        ))}
-        <line x1={x(selectedPly)} x2={x(selectedPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} className="stroke-info" strokeWidth={2} />
-        {hoverPly !== null && hoverPly !== selectedPly && (
-          <line x1={x(hoverPly)} x2={x(hoverPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} className="stroke-subtle" strokeWidth={1} />
+        <svg width={width} height={HEIGHT} role="img" aria-label="Gráfico da chance de vitória das brancas a cada lance" className="block">
+          {segments.map((points, index) => (
+            <path key={`area-${index}`} d={areaPath(points)} className="fill-fg" fillOpacity={0.12} />
+          ))}
+          <line x1={PAD_X} x2={width - PAD_X} y1={y(50)} y2={y(50)} className="stroke-subtle" strokeWidth={1.5} strokeDasharray="6 4" />
+          <text x={width - PAD_X} y={y(50) - 6} textAnchor="end" className="fill-muted text-xs">
+            igual
+          </text>
+          {segments.map((points, index) => (
+            <path
+              key={`line-${index}`}
+              d={linePath(points)}
+              fill="none"
+              className="stroke-fg"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          ))}
+          <line x1={x(selectedPly)} x2={x(selectedPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} className="stroke-info" strokeWidth={2} />
+          {hoverPly !== null && hoverPly !== selectedPly && (
+            <line x1={x(hoverPly)} x2={x(hoverPly)} y1={PAD_Y / 2} y2={HEIGHT - PAD_Y / 2} className="stroke-subtle" strokeWidth={1} />
+          )}
+          {markers.map((marker) => (
+            <circle
+              key={marker.ply}
+              cx={x(marker.ply)}
+              cy={y(marker.win)}
+              r={4.5}
+              className={`${CLASSIFICATIONS[marker.classification].fill} stroke-surface`}
+              strokeWidth={2}
+            />
+          ))}
+        </svg>
+
+        {laneRows > 0 && (
+          <div className="relative mt-1" style={{ height: laneRows * LANE_ROW }} aria-hidden>
+            {markers.map((marker) => (
+              <span
+                key={marker.ply}
+                className={`absolute rounded-chip ${marker.ply === selectedPly ? 'ring-2 ring-info ring-offset-2 ring-offset-surface' : ''}`}
+                style={{ left: marker.left, top: marker.row * LANE_ROW + 2 }}
+              >
+                <ClassificationBadge classification={marker.classification} decorative />
+              </span>
+            ))}
+          </div>
         )}
-        {markers.map((marker) => (
-          <circle
-            key={marker.ply}
-            cx={x(marker.ply)}
-            cy={y(marker.win)}
-            r={4.5}
-            fill={CHART_GROUPS[marker.group].color}
-            className="stroke-surface"
-            strokeWidth={2}
-          />
-        ))}
-      </svg>
+      </div>
 
       {hovered && hoverPly !== null && (
         <div
@@ -124,21 +145,16 @@ export function EvalGraph({ review, selectedPly, onSelect }: EvalGraphProps) {
         >
           <div className="font-num text-sm font-semibold text-fg">{hovered.score}</div>
           <div className="font-num text-muted">{hovered.title}</div>
-          {hovered.classification && (
-            <div className="mt-1 flex items-center gap-1.5 text-muted">
-              <span className="inline-block h-0.5 w-3 rounded-chip" style={{ backgroundColor: hovered.color }} />
-              {hovered.classification}
-            </div>
-          )}
+          {hovered.classification && <ClassificationBadge classification={hovered.classification} withLabel className="mt-1.5" />}
         </div>
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle">
         <span>Área clara: chance de vitória das brancas</span>
-        {Object.values(CHART_GROUPS).map((group) => (
-          <span key={group.label} className="flex items-center gap-1.5">
-            <span className="inline-block size-2 rounded-full" style={{ backgroundColor: group.color }} />
-            {group.label}
+        {MARKED.map((classification) => (
+          <span key={classification} className="flex items-center gap-1.5">
+            <ClassificationBadge classification={classification} decorative />
+            {CLASSIFICATIONS[classification].label}
           </span>
         ))}
       </div>
@@ -163,7 +179,25 @@ function describePly(review: GameReview, ply: number) {
     score: evaluation
       ? `${evaluation.scoreText} · brancas ${Math.round(evaluation.whiteWin)}%`
       : 'calculando…',
-    classification: style ? `${style.glyph} ${style.label}` : undefined,
-    color: style?.color,
+    classification: move && style?.marked ? move.classification : undefined,
   };
+}
+
+/** Largura aproximada do selo: 20 px, ou 24 px com dois caracteres ("!!", "??"). */
+const badgeWidth = (classification: Classification) => (CLASSIFICATIONS[classification].glyph.length > 1 && !CLASSIFICATIONS[classification].icon ? 24 : 20);
+
+/**
+ * Põe cada selo embaixo do seu lance, sem um cobrir o outro: vai para a
+ * primeira linha da faixa com espaço; sem espaço, fica na linha menos cheia.
+ */
+function placeMarkers<T extends { x: number; classification: Classification }>(markers: T[], width: number) {
+  const rightEdges: number[] = [];
+  return markers.map((marker) => {
+    const badge = badgeWidth(marker.classification);
+    const left = Math.min(width - badge, Math.max(0, marker.x - badge / 2));
+    let row = rightEdges.findIndex((edge) => left >= edge + 2);
+    if (row < 0) row = rightEdges.length < LANE_ROWS ? rightEdges.length : rightEdges.indexOf(Math.min(...rightEdges));
+    rightEdges[row] = left + badge;
+    return { ...marker, left, row };
+  });
 }

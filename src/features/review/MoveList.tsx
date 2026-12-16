@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { GameReview, MoveReview } from '../../lib/analysis/types';
 import { moveNumberLabel, toPtSan } from '../../lib/chess/notation';
-import { CLASSIFICATIONS } from './classification';
+import { ClassificationBadge } from './ClassificationBadge';
 
 interface MoveListProps {
   review: GameReview;
@@ -47,7 +47,6 @@ export function MoveList({ review, selectedPly, onSelect }: MoveListProps) {
 
   const renderCell = (cell?: Cell) => {
     if (!cell) return <span />;
-    const style = cell.move ? CLASSIFICATIONS[cell.move.classification] : undefined;
     const selected = cell.ply === selectedPly;
     return (
       <button
@@ -60,14 +59,8 @@ export function MoveList({ review, selectedPly, onSelect }: MoveListProps) {
         }`}
       >
         <span>{cell.san}</span>
-        {style ? (
-          <span
-            className="flex h-5 min-w-5 items-center justify-center rounded-chip px-1 text-xs font-semibold text-ink"
-            style={{ backgroundColor: style.color }}
-            title={style.label}
-          >
-            {style.glyph}
-          </span>
+        {cell.move ? (
+          <ClassificationBadge classification={cell.move.classification} />
         ) : (
           <span className="size-1.5 animate-pulse rounded-full bg-subtle" title="Analisando" />
         )}

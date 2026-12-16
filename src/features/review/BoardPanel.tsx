@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
-import { Chessboard } from 'react-chessboard';
+import { Chessboard, defaultArrowOptions } from 'react-chessboard';
 import type { GameReview, MoveReview } from '../../lib/analysis/types';
 import { formatBarScore } from '../../lib/eval/score';
 import { CLASSIFICATIONS } from './classification';
+import { ClassificationSymbol } from './ClassificationBadge';
 
 interface BoardPanelProps {
   review: GameReview;
@@ -14,7 +15,8 @@ interface BoardPanelProps {
 
 const LAST_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--board-last-move)' };
 const VARIANT_MOVE_STYLE: CSSProperties = { backgroundColor: 'var(--info-overlay)' };
-const BEST_MOVE_ARROW = 'var(--cls-best)';
+/** A seta do melhor lance leva a cor do lance jogado, a 70%. */
+const ARROW_OPTIONS = { ...defaultArrowOptions, opacity: 0.7 };
 /** Lances bons o bastante para não mostrar "o melhor era". */
 const NO_HINT = new Set(['brilliant', 'great', 'best', 'excellent', 'book', 'forced']);
 
@@ -33,7 +35,7 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
 
   const arrows =
     move?.bestMove && !NO_HINT.has(move.classification)
-      ? [{ startSquare: move.bestMove.slice(0, 2), endSquare: move.bestMove.slice(2, 4), color: BEST_MOVE_ARROW }]
+      ? [{ startSquare: move.bestMove.slice(0, 2), endSquare: move.bestMove.slice(2, 4), color: CLASSIFICATIONS[move.classification].color }]
       : [];
 
   const badgeSquare = lastMove?.slice(2, 4);
@@ -54,6 +56,7 @@ export function BoardPanel({ review, ply, orientation, variant }: BoardPanelProp
             allowDragging: false,
             allowDrawingArrows: false,
             arrows,
+            arrowOptions: ARROW_OPTIONS,
             animationDurationInMs: 160,
             lightSquareStyle: { backgroundColor: 'var(--board-light)' },
             darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
@@ -74,11 +77,11 @@ function SquareBadge({ move }: { move: MoveReview }) {
   const style = CLASSIFICATIONS[move.classification];
   return (
     <span
-      className="pointer-events-none absolute -top-1 -right-1 z-10 flex size-[38%] max-h-7 max-w-7 items-center justify-center rounded-full font-num text-xs font-semibold text-ink ring-2 ring-ink"
-      style={{ backgroundColor: style.color }}
+      className={`pointer-events-none absolute -top-1 -right-1 z-10 flex size-[38%] max-h-7 max-w-7 items-center justify-center rounded-full text-xs text-ink ring-2 ring-ink ${style.bg}`}
       title={style.label}
     >
-      {style.glyph}
+      <ClassificationSymbol classification={move.classification} size={14} />
+      <span className="sr-only">{style.label}</span>
     </span>
   );
 }

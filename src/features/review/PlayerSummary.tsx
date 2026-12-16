@@ -1,6 +1,7 @@
 import type { Classification, GameReview } from '../../lib/analysis/types';
 import { PHASE_LABELS, type GamePhase, type PhaseAccuracy } from '../../lib/coach/moments';
 import { CLASSIFICATIONS, SUMMARY_ORDER } from './classification';
+import { ClassificationBadge } from './ClassificationBadge';
 
 const formatAccuracy = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
@@ -71,13 +72,7 @@ export function PlayerSummary({ review, phases }: { review: GameReview; phases?:
               <tr key={classification}>
                 <th className="py-1 text-left font-normal text-muted">
                   <span className="flex items-center gap-2">
-                    <span
-                      className="flex h-5 min-w-5 items-center justify-center rounded-chip px-1 font-num text-xs font-semibold text-ink"
-                      style={{ backgroundColor: style.color }}
-                      aria-hidden
-                    >
-                      {style.glyph}
-                    </span>
+                    <ClassificationBadge classification={classification} decorative className="w-6" />
                     {style.label}
                   </span>
                 </th>
